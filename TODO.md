@@ -9,9 +9,6 @@ thumb to the pointer — so what is left is growth *outside* a drag, plus the
 thumb's height still rescaling during one and the captured gain going stale if
 the list grows a lot mid-drag.
 
-⬜ publish to a registry — the name `vugluscr` is unclaimed on npm; until then
-consumers install from the repo or a local path
-
 ⬜ horizontal markers / a horizontal rail — `Scrollable` already carries the
 horizontal axis, but nothing renders it
 
