@@ -1,38 +1,33 @@
 /* Visit https://aka.ms/tsconfig to read more about this file */
 {
-	"compilerOptions": {
-		"target": "ESNext",
-		"lib": [
-			"DOM",
-			"DOM.Iterable",
-			"ESNext"
-		],
-		"module": "ESNext",
-		"sourceMap": false,
-		"inlineSourceMap": true,
-		"outDir": "./dist",
-		"esModuleInterop": true,
-		"forceConsistentCasingInFileNames": true,
-		"strict": false,
-		"noImplicitAny": true,
-		"noImplicitThis": true,
-		"strictNullChecks": false,
-		"noUnusedParameters": false,
-		"skipLibCheck": true,
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "module": "ESNext",
+    "sourceMap": false,
+    "inlineSourceMap": true,
+    "outDir": "./dist",
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "noImplicitAny": true,
+    "noImplicitThis": true,
+    "strictNullChecks": true,
+    "noUnusedParameters": false,
+    "skipLibCheck": true,
 
-		"declaration": true,
-		"moduleResolution":"Bundler",
+    "declaration": true,
+    "moduleResolution": "Bundler",
 
-		"useDefineForClassFields": true, //https://vitejs.dev/guide/features.html#usedefineforclassfields
-		"jsx": "preserve",
-		"resolveJsonModule": true,
-		"isolatedModules": true, //https://vitejs.dev/guide/features.html#isolatedmodules
-		
-		
-		"noEmit": true,
-		//"emitDeclarationOnly": true,
-		"paths": {
-			"vugluscr": ["./index.ts"],
-		}
-	}
+    "useDefineForClassFields": true, //https://vitejs.dev/guide/features.html#usedefineforclassfields
+    "jsx": "preserve",
+    "resolveJsonModule": true,
+    "isolatedModules": true, //https://vitejs.dev/guide/features.html#isolatedmodules
+
+    "noEmit": true,
+    //"emitDeclarationOnly": true,
+    "paths": {
+      "vugluscr": ["./src/index.ts"]
+    }
+  }
 }

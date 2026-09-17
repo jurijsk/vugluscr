@@ -1,0 +1,187 @@
+/*
+ * vugluscr's default look — the part that is yours to change.
+ *
+ * Optional: `import 'vugluscr/theme.css'` for the stock appearance, or skip it
+ * and style `.vugluscr` from scratch. The layout the rail depends on is not in
+ * here; the library injects that itself, so nothing in this file can break the
+ * scrollbar — only restyle it.
+ *
+ * ── One knob ──────────────────────────────────────────────────────────────
+ *
+ * Everything neutral is a tint of a single colour, so matching the rail to a
+ * design usually means setting one variable:
+ *
+ *   :root { --vugluscr_color: rebeccapurple; }
+ *
+ * The tints, from faintest to strongest:
+ *
+ *    11%  track and minimap backing
+ *    17%  minimap containers (section, figure, ul, …)
+ *    23%  minimap leaf blocks (p, li, figcaption, …)
+ *    25%  minimap blocks of unrecognised elements
+ *    30%  thumb          50% hovered      60% dragging
+ *    90%  markers
+ *
+ * `--vugluscr_accent_color` is the one exception: images in the minimap read as
+ * a different *kind* of content rather than a louder tint of the same one, so
+ * they have their own colour.
+ *
+ * ── Overriding one thing ──────────────────────────────────────────────────
+ *
+ * Every derived value is also a token in its own right. Set one and it wins
+ * over the tint it would otherwise have been:
+ *
+ *   :root {
+ *     --vugluscr_color: rebeccapurple;      … tints the whole rail
+ *     --vugluscr_thumb_background: tomato;  … except the thumb
+ *   }
+ *
+ *   --vugluscr_track_background
+ *   --vugluscr_thumb_background [_hover] [_active]
+ *   --vugluscr_minimap_background
+ *   --vugluscr_minimap_thumb_background
+ *   --vugluscr_minimap_block            leaf blocks
+ *   --vugluscr_minimap_block_group      containers
+ *   --vugluscr_minimap_block_unknown    unrecognised elements
+ *   --vugluscr_minimap_block_image
+ *   --vugluscr_minimap_block_stroke     hairline around every block
+ *   --vugluscr_marker_color             see below
+ *   --vugluscr_marker_min_height        see below
+ *
+ * Tokens are read but never declared here. A declaration on `.vugluscr` would
+ * sit closer to the element than a consumer's `:root` and quietly win, so the
+ * defaults live in `var()` fallbacks at the point of use instead.
+ *
+ * ── Markers ───────────────────────────────────────────────────────────────
+ *
+ * Markers are painted onto a canvas, so CSS cannot reach them directly. Two
+ * values are read back out by `ScrollbarTrack` at paint time so their
+ * prominence is still a styling decision:
+ *
+ *   --vugluscr_marker_min_height   how thick a marker is — a single-position
+ *                                  hit is drawn at exactly this height, so it
+ *                                  is the knob for how loud markers read.
+ *   --vugluscr_marker_color        colour for markers that don't carry one of
+ *                                  their own. Set on `.track`'s `color` below
+ *                                  so the browser resolves the `color-mix()`
+ *                                  before the canvas, which cannot parse it,
+ *                                  ever sees it.
+ *
+ * ── Structure ─────────────────────────────────────────────────────────────
+ *
+ *   .vugluscr [.is_embedded]
+ *   └── .scrollbar
+ *       ├── .minimap
+ *       │   ├── svg > rect.<element-name>   one per content block
+ *       │   └── .thumb [.visible|.active]   viewport indicator
+ *       └── .track
+ *           ├── canvas                      markers
+ *           └── .thumb [.active]            draggable
+ */
+
+@layer vugluscr.structure, vugluscr.theme;
+
+@layer vugluscr.theme {
+  @scope (.vugluscr) {
+    .minimap {
+      cursor: default;
+      background-color: var(
+        --vugluscr_minimap_background,
+        color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 11%, transparent)
+      );
+
+      svg {
+        rect {
+          fill: var(
+            --vugluscr_minimap_block_unknown,
+            color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 25%, transparent)
+          );
+          stroke: var(--vugluscr_minimap_block_stroke, rgb(255 255 255 / 0.3));
+          stroke-width: 0.5;
+        }
+
+        rect.article,
+        rect.section,
+        rect.figure,
+        rect.ul,
+        rect.ol {
+          fill: var(
+            --vugluscr_minimap_block_group,
+            color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 17%, transparent)
+          );
+        }
+
+        rect.p,
+        rect.li,
+        rect.figcaption,
+        rect.img,
+        rect.blockquote {
+          fill: var(
+            --vugluscr_minimap_block,
+            color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 23%, transparent)
+          );
+        }
+
+        rect.img {
+          fill: var(
+            --vugluscr_minimap_block_image,
+            color-mix(in srgb, var(--vugluscr_accent_color, rgb(158 181 255)) 30%, transparent)
+          );
+        }
+      }
+
+      /* `visible` is toggled by Minimap per its `showThumb` option — the
+			   library owns when the indicator shows, this file only says how. */
+      .thumb {
+        background-color: var(
+          --vugluscr_minimap_thumb_background,
+          color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 30%, transparent)
+        );
+        opacity: 0;
+        transition: opacity 0.1s ease;
+      }
+
+      .thumb.visible,
+      .thumb.active {
+        opacity: 1;
+      }
+    }
+
+    .track {
+      background-color: var(
+        --vugluscr_track_background,
+        color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 11%, transparent)
+      );
+      /* Carrier for the canvas: `ScrollbarTrack` paints markers that carry
+			   no colour of their own in the track's resolved `color`. */
+      color: var(
+        --vugluscr_marker_color,
+        color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 90%, transparent)
+      );
+
+      .thumb {
+        background-color: var(
+          --vugluscr_thumb_background,
+          color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 30%, transparent)
+        );
+        cursor: grab;
+        transition: background-color 0.1s ease;
+
+        &:hover {
+          background-color: var(
+            --vugluscr_thumb_background_hover,
+            color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 50%, transparent)
+          );
+        }
+
+        &.active {
+          background-color: var(
+            --vugluscr_thumb_background_active,
+            color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 60%, transparent)
+          );
+          cursor: grabbing;
+        }
+      }
+    }
+  }
+}

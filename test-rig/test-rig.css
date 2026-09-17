@@ -1,83 +1,97 @@
-html {
-	background-color: grey;
-
-}
-
 body {
-	background-color: rgb(220 255 220);
-	margin: 0px;
-	padding: 0px;
+  margin: 0;
+  font:
+    15px/1.6 system-ui,
+    sans-serif;
+  color: #1c2526;
+  background: #f6f4f0;
 }
 
-.system {
-	display: flex;
-	height: 100vh;
-	overflow: auto;
-
-	& .panel {
-		xscrollbar-width: thin;
-		overflow: auto;
-		xscrollbar-width: none;
-		height: 100vh;
-
-		& :not(:hover) {
-			filter: brightness(80%);
-		}
-
-		& :hover div {
-			filter: brightness(120%);
-			height: 80vh;
-		}
-
-		& div {
-			height: 60vh;
-		}
-	}
-
-
-	& .one {
-		& div {
-			min-width: 320px;
-			background: linear-gradient(180deg, #FFB39B 0%, rgb(217, 217, 217) 100%);
-			xheight: 100vh;
-
-			& :hover {
-				height: 4000px;
-			}
-		}
-
-	}
-
-	& .two {
-		& div {
-			min-width: 320px;
-			background: linear-gradient(180deg, #9bfff6 0%, rgb(217, 217, 217) 100%);
-
-
-			& :hover {
-				height: 2000px;
-			}
-		}
-	}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #fffdf9;
+  border-bottom: 1px solid rgba(28, 37, 38, 0.12);
 }
 
-.blade {
-	display: flex;
-	width: 400px;
-	margin: 0 auto;
-	height: 100vh;
-	overflow: auto;
-	scrollbar-width: none;
-	padding: 0px;
-	/* background: #55555580; */
+header h1 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.blade .content2 {
-	height: 4000px;
-	/* border-radius: 2px; */
-	margin: 0;
-	/* scroll-margin: 20px; */
-	scrollbar-gutter: auto;
-	background: linear-gradient(180deg, rgb(254, 255, 196) 0%, #ff9bee 100%);
+header button {
+  padding: 6px 12px;
+  border: 1px solid rgba(28, 37, 38, 0.18);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
 }
 
+header span {
+  color: rgba(28, 37, 38, 0.6);
+  font-size: 13px;
+}
+
+main {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  padding: 24px;
+}
+
+section {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid rgba(28, 37, 38, 0.1);
+}
+
+/* The embedded rail mounts into this section and pins to it, so it has to be a
+   box of fixed height with the scroller inside. */
+.panel-host {
+  position: relative;
+}
+
+.panel {
+  height: 70vh;
+  border-radius: 8px;
+  border: 1px solid rgba(28, 37, 38, 0.12);
+}
+
+.panel-content {
+  padding: 12px;
+}
+
+mark {
+  background: rgba(255, 220, 120, 0.8);
+}
+
+.filler {
+  border-radius: 6px;
+  margin: 16px 0;
+}
+
+.filler.one {
+  height: 900px;
+  background: linear-gradient(180deg, #ffe7de, #e8f3ff);
+}
+
+.filler.two {
+  height: 1100px;
+  background: linear-gradient(180deg, #e8f3ff, #e6fff2);
+}
+
+.filler.three {
+  height: 700px;
+  background: linear-gradient(180deg, #e6fff2, #fff7e0);
+}

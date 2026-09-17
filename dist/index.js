@@ -1,212 +1,1069 @@
-(function() {
-  "use strict";
-  try {
-    if (typeof document != "undefined") {
-      var elementStyle = document.createElement("style");
-      elementStyle.appendChild(document.createTextNode(".vugluscr {\n	--vugluscr-width: 12px;\n	--vugluscr-marker-size: 3px;\n	padding: 0;\n	margin: 0;\n	background-color: rgba(204, 204, 204, 0.3);\n	height: 100%;\n	min-width: var(--vugluscr-width);\n	width: var(--vugluscr-width);\n	position: sticky;\n	top: 0px;\n	left: unset;\n	right: 0px;\n	z-index: 99999;\n	box-sizing: border-box;\n	overflow: hidden;\n\n	& * {\n		left: unset;\n	}\n\n	&>* {\n		position: relative;\n		width: 100%;\n		box-sizing: border-box;\n	}\n\n	& .vugluscr-track {\n		margin: 0;\n		padding: 0;\n		height: 100vh;\n		opacity: 0.5;\n		background-color: rgba(204, 204, 204, 0.2);\n\n		& :hover {\n			opacity: 1;\n			transition-duration: 0.2s;\n		}\n	}\n\n	& .vugluscr-thumb-container {\n		position: absolute;\n		top: 0;\n		left: 0;\n		width: 100%;\n		height: 100%;\n		overflow: hidden;\n\n		& .vugluscr-thumb {\n			background-color: rgba(0, 0, 0, 0.514);\n			opacity: 0.6;\n			position: relative;\n			min-height: 20px;\n			width: 72%;\n			margin: 0px auto;\n			border-radius: var(--vugluscr-width);\n			user-select: none;\n			cursor: default;\n\n			&:hover, &:active  {\n				opacity: 0.8;\n				transition-duration: 0.2s;\n			}\n		}\n	}\n\n	& .vugluscr-marker {\n		height: var(--vugluscr-marker-size);\n		width: 100%;\n		position: absolute;\n\n		& :hover {\n			box-shadow: 0px 0px 2px rgba(0, 0, 0, 0.3);\n			transition-duration: 0.3s;\n		}\n	}\n}"));
-      document.head.appendChild(elementStyle);
-    }
-  } catch (e) {
-    console.error("vite-plugin-css-injected-by-js", e);
-  }
-})();
 var __defProp = Object.defineProperty;
 var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField = (obj, key, value) => {
   __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
   return value;
 };
-class Vugluscr {
-  constructor(scrollable, scrollbar) {
-    __publicField(this, "containsElement", () => false);
-    __publicField(this, "addMarker");
-    __publicField(this, "crearMarkers");
-    __publicField(this, "removeMarkers");
-    let defaultScrollable = document.documentElement;
-    const cssClasses = {
-      thumb: "vugluscr-thumb",
-      track: "vugluscr-track",
-      marker: "vugluscr-marker",
-      thumbContainer: "vugluscr-thumb-container"
-    };
-    const state = {
-      fullscreen: false,
-      /**
-       *  The height of the content of the scrollable area
-       */
-      scrollableHeight: 0,
-      /**
-       * Height of the visible area of the scrollable element 
-       */
-      scrollbarHeight: 0,
-      /**
-       * Y coordinate offset between pointer location  and the padding edge of the thumb
-       */
-      thumbOffet: 0,
-      /** indicates if the interaction was started with a pointer down on the scrollbar thumb. */
-      thumbInteraction: false
-    };
-    function publish() {
-      this.containsElement = containsElement;
-      this.addMarker = addMarker;
-      this.crearMarkers = crearMarkers;
-      this.removeMarkers = removeMarkers;
+function numberAsPixels(value) {
+  if (typeof value === "number") {
+    return value + "px";
+  }
+  return value;
+}
+class FastDomNode {
+  constructor(domNode) {
+    __publicField(this, "widthValue", "");
+    __publicField(this, "heightValue", "");
+    __publicField(this, "topValue", "");
+    __publicField(this, "leftValue", "");
+    __publicField(this, "rightValue", "");
+    __publicField(this, "classNameValue", "");
+    this.domNode = domNode;
+  }
+  setWidth(value) {
+    const pixelValue = numberAsPixels(value);
+    if (this.widthValue === pixelValue) {
+      return;
     }
-    function containsElement(element) {
-      return scrollbar.contains(element);
+    this.widthValue = pixelValue;
+    this.domNode.style.width = pixelValue;
+  }
+  setHeight(value) {
+    const pixelValue = numberAsPixels(value);
+    if (this.heightValue === pixelValue) {
+      return;
     }
-    function initScrollbar(scrollable2) {
-      if (!scrollbar) {
-        scrollbar = document.createElement("div");
-        scrollable2.appendChild(scrollbar);
+    this.heightValue = pixelValue;
+    this.domNode.style.height = pixelValue;
+  }
+  setTop(value) {
+    const pixelValue = numberAsPixels(value);
+    if (this.topValue === pixelValue) {
+      return;
+    }
+    this.topValue = pixelValue;
+    this.domNode.style.top = pixelValue;
+  }
+  setLeft(value) {
+    const pixelValue = numberAsPixels(value);
+    if (this.leftValue === pixelValue) {
+      return;
+    }
+    this.leftValue = pixelValue;
+    this.domNode.style.left = pixelValue;
+  }
+  setRight(value) {
+    const pixelValue = numberAsPixels(value);
+    if (this.rightValue === pixelValue) {
+      return;
+    }
+    this.rightValue = pixelValue;
+    this.domNode.style.right = pixelValue;
+  }
+  setClassName(className) {
+    if (this.classNameValue === className) {
+      return;
+    }
+    this.classNameValue = className;
+    this.domNode.className = className;
+  }
+  toggleClassName(className, shouldHaveIt) {
+    this.domNode.classList.toggle(className, shouldHaveIt);
+    this.classNameValue = this.domNode.className;
+  }
+  setAttribute(name, value) {
+    this.domNode.setAttribute(name, value);
+  }
+  appendChild(child) {
+    this.domNode.appendChild(child.domNode);
+  }
+}
+function createFastDomNode(domNode) {
+  return new FastDomNode(domNode);
+}
+class DisposableStore {
+  constructor() {
+    __publicField(this, "disposables", []);
+    __publicField(this, "isDisposed", false);
+  }
+  add(disposable) {
+    if (this.isDisposed) {
+      disposable.dispose();
+      return disposable;
+    }
+    this.disposables.push(disposable);
+    return disposable;
+  }
+  dispose() {
+    if (this.isDisposed) {
+      return;
+    }
+    this.isDisposed = true;
+    for (const disposable of this.disposables) {
+      disposable.dispose();
+    }
+    this.disposables.length = 0;
+  }
+}
+class Emitter {
+  constructor() {
+    __publicField(this, "listeners", []);
+    __publicField(this, "disposed", false);
+  }
+  get event() {
+    return (listener) => {
+      if (this.disposed) {
+        return { dispose: () => {
+        } };
       }
-      scrollbar.classList.add("vugluscr");
-      if (scrollable2 === defaultScrollable) {
-        scrollbar.style.setProperty("position", "fixed");
-      }
-      getTrack();
-      return scrollbar;
-    }
-    let track;
-    function getTrack() {
-      if (track == null) {
-        track = document.createElement("div");
-        track.classList.add(cssClasses.track);
-        scrollbar.appendChild(track);
-      }
-      return track;
-    }
-    let thumb;
-    function getScrollbarThumb() {
-      if (!thumb) {
-        let thumbContainer = document.createElement("div");
-        thumbContainer.classList.add(cssClasses.thumbContainer);
-        thumb = document.createElement("div");
-        thumb.classList.add(cssClasses.thumb);
-        thumbContainer.appendChild(thumb);
-        scrollbar.appendChild(thumbContainer);
-      }
-      return thumb;
-    }
-    function updateThumb() {
-      let clientHeight = scrollable.clientHeight;
-      let scrollHeight = scrollable.scrollHeight;
-      let scrollTop = scrollable.scrollTop;
-      let thumb2 = getScrollbarThumb();
-      thumb2.style.setProperty("height", clientHeight / scrollHeight * 100 + "%");
-      let pos = scrollTop / scrollHeight;
-      thumb2.style.setProperty("top", pos * 100 + "%");
-    }
-    const markerIdAttr = "data-marker-id";
-    function addMarker(marker) {
-      let topOffset = marker.topOffset;
-      if (topOffset == null) {
-        let element = marker.element;
-        if (element == null) {
-          return false;
+      this.listeners.push(listener);
+      return {
+        dispose: () => {
+          const listenerIndex = this.listeners.indexOf(listener);
+          if (listenerIndex >= 0) {
+            this.listeners.splice(listenerIndex, 1);
+          }
         }
-        topOffset = element.offsetTop;
-        let offsetParent = element.offsetParent;
-        while (offsetParent && offsetParent != scrollable) {
-          topOffset += offsetParent.offsetTop;
-          offsetParent = offsetParent.offsetParent;
-        }
-      }
-      let pos = topOffset / state.scrollableHeight;
-      let track2 = getTrack();
-      let markerElement = getMarket();
-      markerElement.style.setProperty("background-color", marker.color);
-      markerElement.style.setProperty("top", `calc(${pos * 100}% - var(--vugluscr-marker-size))`);
-      marker.id && markerElement.setAttribute(markerIdAttr, marker.id);
-      track2.append(markerElement);
+      };
+    };
+  }
+  fire(event) {
+    if (this.disposed) {
+      return;
     }
-    function crearMarkers() {
-      let track2 = getTrack();
-      track2.innerHTML = "";
+    const snapshot = this.listeners.slice();
+    for (const listener of snapshot) {
+      listener(event);
     }
-    function removeMarkers(id) {
-      let track2 = getTrack();
-      let elements = Array.from(track2.querySelectorAll(`[${markerIdAttr}=${id}]`));
-      for (const elem of elements) {
-        track2.removeChild(elem);
-      }
+  }
+  dispose() {
+    this.disposed = true;
+    this.listeners.length = 0;
+  }
+}
+class Disposable {
+  constructor() {
+    __publicField(this, "store", new DisposableStore());
+  }
+  register(disposable) {
+    return this.store.add(disposable);
+  }
+  dispose() {
+    this.store.dispose();
+  }
+}
+class ScrollTrackOverlay extends Disposable {
+  constructor(scrollable, className, width, surfaceElement, ariaHidden) {
+    super();
+    __publicField(this, "scrollable");
+    __publicField(this, "domNode");
+    __publicField(this, "surfaceElement");
+    __publicField(this, "thumb");
+    __publicField(this, "viewportHeight", 0);
+    __publicField(this, "isDragging", false);
+    this.scrollable = scrollable;
+    this.surfaceElement = surfaceElement;
+    this.domNode = createFastDomNode(document.createElement("div"));
+    this.domNode.setClassName(className);
+    this.domNode.setWidth(width);
+    if (ariaHidden) {
+      this.domNode.domNode.setAttribute("aria-hidden", "true");
     }
-    function getMarket() {
-      let element = document.createElement("div");
-      element.className = cssClasses.marker;
-      return element;
-    }
-    function onScreenChanged() {
-      let scrollHeight = scrollable.scrollHeight;
-      let height = scrollable.clientHeight;
-      let fullscreen = document.fullscreenElement != null;
-      if (scrollHeight == state.scrollableHeight && height == state.scrollbarHeight && fullscreen == state.fullscreen) {
+    this.domNode.domNode.appendChild(this.surfaceElement);
+    this.thumb = createFastDomNode(document.createElement("div"));
+    this.thumb.setClassName(this.getThumbClassName());
+    this.domNode.appendChild(this.thumb);
+    this.surfaceElement.addEventListener(
+      "pointerdown",
+      (event) => this.onSurfacePointerDown(event)
+    );
+    this.thumb.domNode.addEventListener("pointerdown", (event) => this.onThumbPointerDown(event));
+    this.register(
+      scrollable.onScroll(() => {
+        this.onScroll();
+      })
+    );
+  }
+  /** Handle native scroll updates */
+  onScroll() {
+    this.updateThumb();
+  }
+  layout(height) {
+    this.viewportHeight = height;
+    this.domNode.setHeight(height);
+    this.renderSurface();
+    this.updateThumb();
+  }
+  renderNow() {
+    this.renderSurface();
+    this.updateThumb();
+  }
+  /** Unified surface click handler */
+  onSurfacePointerDown(event) {
+    event.preventDefault();
+    const surfaceRect = this.surfaceElement.getBoundingClientRect();
+    const clickY = event.clientY - surfaceRect.top;
+    const heightRatio = this.getHeightRatio();
+    const dimensions = this.scrollable.getScrollDimensions();
+    const scrollTop = clickY / heightRatio - dimensions.height / 2;
+    this.scrollable.setScrollPositionNow({ scrollTop });
+    this.startDrag(event, clickY);
+  }
+  /** Unified thumb drag handler */
+  onThumbPointerDown(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    const surfaceRect = this.surfaceElement.getBoundingClientRect();
+    const pointerY = event.clientY - surfaceRect.top;
+    this.startDrag(event, pointerY);
+  }
+  /** Start a unified drag operation */
+  startDrag(event, startY) {
+    this.isDragging = true;
+    const dragStartScrollTop = this.scrollable.getCurrentScrollPosition().scrollTop;
+    const heightRatio = this.getHeightRatio();
+    this.thumb.toggleClassName("active", true);
+    this.thumb.domNode.setPointerCapture(event.pointerId);
+    const onMove = (moveEvent) => {
+      if (!this.isDragging) {
         return;
       }
-      state.fullscreen = fullscreen;
-      state.scrollableHeight = scrollHeight;
-      state.scrollbarHeight = height;
-      if (state.fullscreen || state.scrollableHeight == state.scrollbarHeight) {
-        if (scrollbar.style.getPropertyValue("display") != "none") {
-          scrollbar.style.setProperty("display", "none");
+      const surfaceRect = this.surfaceElement.getBoundingClientRect();
+      const currentY = moveEvent.clientY - surfaceRect.top;
+      const delta = currentY - startY;
+      this.scrollable.setScrollPositionNow({
+        scrollTop: dragStartScrollTop + delta / heightRatio
+      });
+    };
+    const onUp = () => {
+      this.isDragging = false;
+      this.thumb.toggleClassName("active", false);
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+    };
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+  }
+  updateThumb() {
+    const scrollPosition = this.scrollable.getCurrentScrollPosition();
+    const dimensions = this.scrollable.getScrollDimensions();
+    if (dimensions.scrollHeight <= 0) {
+      return;
+    }
+    const heightRatio = this.viewportHeight / dimensions.scrollHeight;
+    const thumbTop = scrollPosition.scrollTop * heightRatio;
+    const thumbHeight = Math.max(20, dimensions.height * heightRatio);
+    this.thumb.setTop(thumbTop);
+    this.thumb.setHeight(thumbHeight);
+  }
+  getHeightRatio() {
+    const dimensions = this.scrollable.getScrollDimensions();
+    return dimensions.scrollHeight > 0 ? this.viewportHeight / dimensions.scrollHeight : 1;
+  }
+}
+const blockTagClassNames = /* @__PURE__ */ new Map([
+  ["ADDRESS", "address"],
+  ["ARTICLE", "article"],
+  ["ASIDE", "aside"],
+  ["DETAILS", "details"],
+  ["DIALOG", "dialog"],
+  ["DIV", "div"],
+  ["DL", "dl"],
+  ["FIELDSET", "fieldset"],
+  ["FIGURE", "figure"],
+  ["FOOTER", "footer"],
+  ["FORM", "form"],
+  ["HEADER", "header"],
+  ["MAIN", "main"],
+  ["NAV", "nav"],
+  ["OL", "ol"],
+  ["SECTION", "section"],
+  ["UL", "ul"]
+]);
+const terminalTagClassNames = /* @__PURE__ */ new Map([
+  ["BLOCKQUOTE", "blockquote"],
+  ["CAPTION", "caption"],
+  ["DD", "dd"],
+  ["DT", "dt"],
+  ["FIGCAPTION", "figcaption"],
+  ["H1", "h1"],
+  ["H2", "h2"],
+  ["H3", "h3"],
+  ["H4", "h4"],
+  ["H5", "h5"],
+  ["H6", "h6"],
+  ["HR", "hr"],
+  ["IMG", "img"],
+  ["LI", "li"],
+  ["P", "p"],
+  ["PRE", "pre"],
+  ["TABLE", "table"]
+]);
+const DEFAULT_OPTIONS$2 = {
+  minimapWidth: 120,
+  showThumb: "mouseover"
+};
+const _Minimap = class _Minimap extends ScrollTrackOverlay {
+  constructor(scrollable, options) {
+    const opts = { ...DEFAULT_OPTIONS$2, ...options };
+    const svg = document.createElementNS(_Minimap.svgNamespace, "svg");
+    svg.setAttribute("preserveAspectRatio", "none");
+    super(scrollable, "minimap", opts.minimapWidth, svg, false);
+    __publicField(this, "svg");
+    __publicField(this, "options");
+    __publicField(this, "sourceElement", null);
+    this.svg = svg;
+    this.options = opts;
+    if (this.options.showThumb === "always") {
+      this.thumb.toggleClassName("visible", true);
+    } else {
+      const showThumb = () => this.thumb.toggleClassName("visible", true);
+      const hideThumb = () => this.thumb.toggleClassName("visible", false);
+      this.domNode.domNode.addEventListener("pointerenter", showThumb);
+      this.domNode.domNode.addEventListener("pointerleave", hideThumb);
+      this.register({
+        dispose: () => {
+          this.domNode.domNode.removeEventListener("pointerenter", showThumb);
+          this.domNode.domNode.removeEventListener("pointerleave", hideThumb);
         }
-      } else {
-        if (scrollbar.style.getPropertyValue("display")) {
-          scrollbar.style.removeProperty("display");
+      });
+    }
+  }
+  getThumbClassName() {
+    return "thumb";
+  }
+  get width() {
+    return this.options.minimapWidth;
+  }
+  setSourceElement(element) {
+    this.sourceElement = element;
+  }
+  renderSurface() {
+    const width = this.options.minimapWidth;
+    const height = this.viewportHeight;
+    const scrollHeight = this.scrollable.getScrollDimensions().scrollHeight;
+    this.svg.setAttribute("width", String(width));
+    this.svg.setAttribute("height", String(height));
+    this.svg.setAttribute("viewBox", `0 0 ${width} ${Math.max(1, scrollHeight)}`);
+    this.svg.style.width = width + "px";
+    this.svg.style.height = height + "px";
+    this.svg.replaceChildren();
+    if (!this.sourceElement || scrollHeight <= 0) {
+      return;
+    }
+    const articleRect = this.sourceElement.getBoundingClientRect();
+    const structure = this.buildNodeGroup(this.sourceElement, articleRect, 0);
+    if (structure) {
+      this.svg.appendChild(structure);
+    }
+  }
+  buildNodeGroup(element, articleRect, depth) {
+    const terminalClassName = terminalTagClassNames.get(element.tagName);
+    const blockClassName = blockTagClassNames.get(element.tagName);
+    const includeSelf = depth === 0 || typeof terminalClassName !== "undefined" || typeof blockClassName !== "undefined";
+    if (!includeSelf) {
+      const passthroughGroup = this.createSvgElement("g");
+      for (const child of Array.from(element.children)) {
+        if (!(child instanceof HTMLElement)) {
+          continue;
+        }
+        const childGroup = this.buildNodeGroup(child, articleRect, depth);
+        if (childGroup) {
+          passthroughGroup.appendChild(childGroup);
         }
       }
+      return passthroughGroup.childNodes.length > 0 ? passthroughGroup : null;
     }
-    function onScroll() {
-      window.requestAnimationFrame(updateThumb);
+    const className = terminalClassName ?? blockClassName ?? "unknown";
+    const rect = element.getBoundingClientRect();
+    const y = Math.max(0, rect.top - articleRect.top);
+    const height = Math.max(1.5, rect.height);
+    const inset = Math.min(this.options.minimapWidth - 6, depth * 6 + 2);
+    const width = Math.max(4, this.options.minimapWidth - inset - 2);
+    if (typeof terminalClassName !== "undefined") {
+      return this.createNodeRect(element, className, inset, y, width, height, depth);
     }
-    function onPointerMove(event) {
-      const scrollbarHeight = state.scrollbarHeight;
-      const scrollbarPosition = event.clientY;
-      const percentagePosition = (scrollbarPosition - state.thumbOffet) / scrollbarHeight;
-      scrollable.scrollTo({ top: percentagePosition * state.scrollableHeight, behavior: "instant" });
+    const group = this.createSvgElement("g");
+    group.setAttribute("class", className);
+    group.setAttribute("data-node-name", element.tagName);
+    group.setAttribute("data-depth", String(depth));
+    group.appendChild(this.createNodeRect(element, className, inset, y, width, height, depth));
+    for (const child of Array.from(element.children)) {
+      if (!(child instanceof HTMLElement)) {
+        continue;
+      }
+      const childGroup = this.buildNodeGroup(child, articleRect, depth + 1);
+      if (childGroup) {
+        group.appendChild(childGroup);
+      }
     }
-    function onThumbPointerDown(event) {
-      state.thumbOffet = event.offsetY;
-      state.thumbInteraction = true;
-      document.addEventListener("pointermove", onPointerMove);
-      document.addEventListener("pointerup", onThumbPointerUp);
+    return group;
+  }
+  createSvgElement(tagName) {
+    return document.createElementNS(_Minimap.svgNamespace, tagName);
+  }
+  createNodeRect(element, className, inset, y, width, height, depth) {
+    const shape = this.createSvgElement("rect");
+    shape.setAttribute("class", className);
+    shape.setAttribute("data-depth", String(depth));
+    shape.setAttribute("x", String(inset));
+    shape.setAttribute("y", String(y));
+    shape.setAttribute("width", String(width));
+    shape.setAttribute("height", String(height));
+    shape.setAttribute("rx", "1");
+    return shape;
+  }
+};
+__publicField(_Minimap, "svgNamespace", "http://www.w3.org/2000/svg");
+let Minimap = _Minimap;
+class ScrollState {
+  constructor(width, scrollWidth, scrollLeft, height, scrollHeight, scrollTop) {
+    __publicField(this, "rawScrollLeft");
+    __publicField(this, "rawScrollTop");
+    __publicField(this, "width");
+    __publicField(this, "scrollWidth");
+    __publicField(this, "scrollLeft");
+    __publicField(this, "height");
+    __publicField(this, "scrollHeight");
+    __publicField(this, "scrollTop");
+    width = width | 0;
+    scrollWidth = scrollWidth | 0;
+    scrollLeft = scrollLeft | 0;
+    height = height | 0;
+    scrollHeight = scrollHeight | 0;
+    scrollTop = scrollTop | 0;
+    this.rawScrollLeft = scrollLeft;
+    this.rawScrollTop = scrollTop;
+    if (width < 0) {
+      width = 0;
     }
-    function onThumbPointerUp() {
-      state.thumbInteraction = false;
-      document.removeEventListener("pointermove", onPointerMove);
-      document.removeEventListener("pointerup", onThumbPointerUp);
+    if (scrollLeft + width > scrollWidth) {
+      scrollLeft = scrollWidth - width;
     }
-    function onTrackPointerUp(event) {
-      if (state.thumbInteraction) {
+    if (scrollLeft < 0) {
+      scrollLeft = 0;
+    }
+    if (height < 0) {
+      height = 0;
+    }
+    if (scrollTop + height > scrollHeight) {
+      scrollTop = scrollHeight - height;
+    }
+    if (scrollTop < 0) {
+      scrollTop = 0;
+    }
+    this.width = width;
+    this.scrollWidth = scrollWidth;
+    this.scrollLeft = scrollLeft;
+    this.height = height;
+    this.scrollHeight = scrollHeight;
+    this.scrollTop = scrollTop;
+  }
+  equals(other) {
+    return this.rawScrollLeft === other.rawScrollLeft && this.rawScrollTop === other.rawScrollTop && this.width === other.width && this.scrollWidth === other.scrollWidth && this.scrollLeft === other.scrollLeft && this.height === other.height && this.scrollHeight === other.scrollHeight && this.scrollTop === other.scrollTop;
+  }
+  withScrollDimensions(update, useRawScrollPositions) {
+    return new ScrollState(
+      typeof update.width !== "undefined" ? update.width : this.width,
+      typeof update.scrollWidth !== "undefined" ? update.scrollWidth : this.scrollWidth,
+      useRawScrollPositions ? this.rawScrollLeft : this.scrollLeft,
+      typeof update.height !== "undefined" ? update.height : this.height,
+      typeof update.scrollHeight !== "undefined" ? update.scrollHeight : this.scrollHeight,
+      useRawScrollPositions ? this.rawScrollTop : this.scrollTop
+    );
+  }
+  withScrollPosition(update) {
+    return new ScrollState(
+      this.width,
+      this.scrollWidth,
+      typeof update.scrollLeft !== "undefined" ? update.scrollLeft : this.rawScrollLeft,
+      this.height,
+      this.scrollHeight,
+      typeof update.scrollTop !== "undefined" ? update.scrollTop : this.rawScrollTop
+    );
+  }
+  createScrollEvent(previous) {
+    return {
+      inSmoothScrolling: false,
+      oldWidth: previous.width,
+      oldScrollWidth: previous.scrollWidth,
+      oldScrollLeft: previous.scrollLeft,
+      width: this.width,
+      scrollWidth: this.scrollWidth,
+      scrollLeft: this.scrollLeft,
+      oldHeight: previous.height,
+      oldScrollHeight: previous.scrollHeight,
+      oldScrollTop: previous.scrollTop,
+      height: this.height,
+      scrollHeight: this.scrollHeight,
+      scrollTop: this.scrollTop,
+      widthChanged: this.width !== previous.width,
+      scrollWidthChanged: this.scrollWidth !== previous.scrollWidth,
+      scrollLeftChanged: this.scrollLeft !== previous.scrollLeft,
+      heightChanged: this.height !== previous.height,
+      scrollHeightChanged: this.scrollHeight !== previous.scrollHeight,
+      scrollTopChanged: this.scrollTop !== previous.scrollTop
+    };
+  }
+}
+class Scrollable extends Disposable {
+  constructor() {
+    super();
+    __publicField(this, "state");
+    __publicField(this, "onScrollEmitter", this.register(new Emitter()));
+    __publicField(this, "onScroll", this.onScrollEmitter.event);
+    this.state = new ScrollState(0, 0, 0, 0, 0, 0);
+  }
+  getScrollDimensions() {
+    return this.state;
+  }
+  setScrollDimensions(dimensions, useRawScrollPositions) {
+    const newState = this.state.withScrollDimensions(dimensions, useRawScrollPositions);
+    this.setState(newState);
+  }
+  getCurrentScrollPosition() {
+    return this.state;
+  }
+  setScrollPositionNow(update) {
+    const newState = this.state.withScrollPosition(update);
+    this.setState(newState);
+  }
+  setState(newState) {
+    const oldState = this.state;
+    if (oldState.equals(newState)) {
+      return;
+    }
+    this.state = newState;
+    this.onScrollEmitter.fire(this.state.createScrollEvent(oldState));
+  }
+}
+const DEFAULT_OPTIONS$1 = {
+  width: 14,
+  cursorColor: "rgba(160, 160, 160, 0.8)",
+  minMarkerHeight: 2
+};
+class ScrollbarTrack extends ScrollTrackOverlay {
+  constructor(scrollable, options) {
+    const opts = { ...DEFAULT_OPTIONS$1, ...options };
+    const canvas = document.createElement("canvas");
+    super(scrollable, "track", opts.width, canvas, true);
+    __publicField(this, "canvas");
+    __publicField(this, "options");
+    __publicField(this, "markers", []);
+    __publicField(this, "cursorOffset", -1);
+    this.canvas = canvas;
+    this.options = opts;
+  }
+  getThumbClassName() {
+    return "thumb";
+  }
+  get width() {
+    return this.options.width;
+  }
+  setMarkers(markers) {
+    this.markers = markers;
+  }
+  /** Pixel offset of the caret / current-position indicator; negative hides it. */
+  setCursorOffset(offset) {
+    this.cursorOffset = offset;
+  }
+  /**
+   * Appearance that a stylesheet gets to decide, resolved off the track's own
+   * computed style.
+   *
+   * Markers are painted onto a canvas, so they are invisible to CSS unless the
+   * values are read back out like this. Colour rides on the `color` property
+   * rather than being read raw from the custom property, so the browser has
+   * already resolved whatever the consumer wrote — `color-mix()`, a variable
+   * chain, anything — into something the canvas understands.
+   */
+  readMarkerStyling() {
+    const computed = getComputedStyle(this.domNode.domNode);
+    const declaredMinHeight = Number.parseFloat(
+      computed.getPropertyValue("--vugluscr_marker_min_height")
+    );
+    return {
+      minHeight: Number.isFinite(declaredMinHeight) ? declaredMinHeight : this.options.minMarkerHeight,
+      color: computed.color
+    };
+  }
+  renderSurface() {
+    const dpr = window.devicePixelRatio || 1;
+    const width = this.options.width;
+    const height = this.viewportHeight;
+    this.canvas.width = width * dpr;
+    this.canvas.height = height * dpr;
+    this.canvas.style.width = width + "px";
+    this.canvas.style.height = height + "px";
+    const context = this.canvas.getContext("2d");
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.scale(dpr, dpr);
+    context.clearRect(0, 0, width, height);
+    const dimensions = this.scrollable.getScrollDimensions();
+    if (dimensions.scrollHeight <= 0) {
+      return;
+    }
+    const heightRatio = height / dimensions.scrollHeight;
+    const styling = this.readMarkerStyling();
+    const minHeight = styling.minHeight;
+    const halfMinHeight = minHeight / 2;
+    const markersByColor = /* @__PURE__ */ new Map();
+    for (const marker of this.markers) {
+      const color = marker.color ?? styling.color;
+      const group = markersByColor.get(color) || [];
+      group.push(marker);
+      markersByColor.set(color, group);
+    }
+    for (const [color, markers] of markersByColor) {
+      context.fillStyle = color;
+      for (const marker of markers) {
+        let y1 = marker.start * heightRatio;
+        let y2 = (marker.end ?? marker.start) * heightRatio;
+        if (y2 - y1 < minHeight) {
+          let yCenter = (y1 + y2) / 2;
+          if (yCenter < halfMinHeight) {
+            yCenter = halfMinHeight;
+          }
+          if (yCenter + halfMinHeight > height) {
+            yCenter = height - halfMinHeight;
+          }
+          y1 = yCenter - halfMinHeight;
+          y2 = yCenter + halfMinHeight;
+        }
+        const lane = marker.lane ?? "full";
+        let x = 0;
+        const laneWidth = lane === "full" ? width : width / 3;
+        if (lane === "center") {
+          x = laneWidth;
+        } else if (lane === "right") {
+          x = 2 * laneWidth;
+        }
+        context.fillRect(x, y1, laneWidth, y2 - y1);
+      }
+    }
+    if (this.cursorOffset >= 0) {
+      const cursorY = this.cursorOffset * heightRatio;
+      context.fillStyle = this.options.cursorColor;
+      context.fillRect(0, cursorY, width, 2);
+    }
+  }
+}
+const structureCss = `
+@layer vugluscr.structure, vugluscr.theme;
+
+@layer vugluscr.structure {
+	html.vugluscr_active,
+	.vugluscr_embedded {
+		scrollbar-width: none;
+	}
+
+	html.vugluscr_active::-webkit-scrollbar,
+	.vugluscr_embedded::-webkit-scrollbar {
+		display: none;
+	}
+
+	@scope (.vugluscr) {
+		:scope {
+			position: relative;
+		}
+
+		:scope.is_embedded {
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			z-index: 5;
+		}
+
+		.scrollbar {
+			position: fixed;
+			top: 0;
+			right: 0;
+			z-index: 5;
+			display: flex;
+			align-items: stretch;
+			pointer-events: none;
+
+			> * {
+				pointer-events: auto;
+			}
+		}
+
+		:scope.is_embedded .scrollbar {
+			position: absolute;
+		}
+
+		.minimap {
+			position: relative;
+			overflow: hidden;
+
+			svg {
+				position: absolute;
+				top: 0;
+				left: 0;
+				display: block;
+			}
+
+			.thumb {
+				position: absolute;
+				left: 0;
+				right: 0;
+				pointer-events: none;
+			}
+		}
+
+		.track {
+			position: relative;
+			overflow: hidden;
+			box-sizing: border-box;
+
+			canvas {
+				position: absolute;
+				top: 0;
+				left: 0;
+				display: block;
+			}
+
+			.thumb {
+				position: absolute;
+				left: 0;
+				right: 0;
+				pointer-events: auto;
+			}
+		}
+	}
+}
+`;
+const markerAttribute = "data-vugluscr";
+function injectStructureStyles() {
+  if (document.querySelector(`style[${markerAttribute}="structure"]`)) {
+    return;
+  }
+  const styleElement = document.createElement("style");
+  styleElement.setAttribute(markerAttribute, "structure");
+  styleElement.textContent = structureCss;
+  document.head.appendChild(styleElement);
+}
+const DEFAULT_OPTIONS = {
+  showMinimap: true
+};
+class ScrollRail extends Disposable {
+  constructor(options) {
+    super();
+    __publicField(this, "domNode");
+    __publicField(this, "options");
+    __publicField(this, "scrollable");
+    __publicField(this, "track");
+    __publicField(this, "minimap");
+    __publicField(this, "onScrollEmitter", this.register(new Emitter()));
+    __publicField(this, "onScroll", this.onScrollEmitter.event);
+    injectStructureStyles();
+    this.options = { ...DEFAULT_OPTIONS, ...options };
+    this.scrollable = this.register(new Scrollable());
+    this.domNode = createFastDomNode(document.createElement("div"));
+    this.domNode.setClassName("scrollbar");
+    this.minimap = this.options.showMinimap ? this.register(new Minimap(this.scrollable, this.options.minimap)) : null;
+    if (this.minimap) {
+      this.domNode.appendChild(this.minimap.domNode);
+    }
+    this.track = this.register(new ScrollbarTrack(this.scrollable, this.options.track));
+    this.domNode.appendChild(this.track.domNode);
+    this.register(
+      this.scrollable.onScroll((event) => {
+        this.onScrollEmitter.fire(event);
+      })
+    );
+  }
+  get width() {
+    var _a;
+    return this.track.width + (((_a = this.minimap) == null ? void 0 : _a.width) ?? 0);
+  }
+  getScrollDimensions() {
+    return this.scrollable.getScrollDimensions();
+  }
+  setScrollDimensions(dimensions, useRawScrollPositions) {
+    this.scrollable.setScrollDimensions(dimensions, useRawScrollPositions);
+  }
+  getCurrentScrollPosition() {
+    return this.scrollable.getCurrentScrollPosition();
+  }
+  setScrollPositionNow(update) {
+    this.scrollable.setScrollPositionNow(update);
+  }
+  layout(height) {
+    var _a;
+    this.domNode.setHeight(height);
+    (_a = this.minimap) == null ? void 0 : _a.layout(height);
+    this.track.layout(height);
+  }
+  renderNow() {
+    var _a;
+    (_a = this.minimap) == null ? void 0 : _a.renderNow();
+    this.track.renderNow();
+  }
+  setMinimapSource(element) {
+    var _a;
+    (_a = this.minimap) == null ? void 0 : _a.setSourceElement(element);
+  }
+  setMarkers(markers) {
+    this.track.setMarkers(markers);
+  }
+  setCursorOffset(offset) {
+    this.track.setCursorOffset(offset);
+  }
+}
+function createWindowScrollHost() {
+  return {
+    getScrollTop: () => window.scrollY,
+    getScrollLeft: () => window.scrollX,
+    getViewportWidth: () => window.innerWidth,
+    getViewportHeight: () => window.innerHeight,
+    getScrollHeight: () => document.documentElement.scrollHeight,
+    scrollTo: (left, top) => window.scrollTo(left, top),
+    addScrollListener: (listener) => {
+      window.addEventListener("scroll", listener, { passive: true });
+      return { dispose: () => window.removeEventListener("scroll", listener) };
+    }
+  };
+}
+function createElementScrollHost(element) {
+  return {
+    getScrollTop: () => element.scrollTop,
+    getScrollLeft: () => element.scrollLeft,
+    getViewportWidth: () => element.clientWidth,
+    getViewportHeight: () => element.clientHeight,
+    getScrollHeight: () => element.scrollHeight,
+    scrollTo: (left, top) => element.scrollTo(left, top),
+    addScrollListener: (listener) => {
+      element.addEventListener("scroll", listener, { passive: true });
+      return { dispose: () => element.removeEventListener("scroll", listener) };
+    }
+  };
+}
+class Scrollbar extends Disposable {
+  constructor(options = {}) {
+    super();
+    __publicField(this, "container");
+    __publicField(this, "contentElement");
+    __publicField(this, "scrollHost");
+    __publicField(this, "navigationLayer");
+    __publicField(this, "rail");
+    __publicField(this, "autoHide");
+    __publicField(this, "onLayoutEmitter", this.register(new Emitter()));
+    /**
+     * Fires after each layout pass, once geometry has settled — where a consumer
+     * recomputes marker offsets that depend on element positions.
+     *
+     * Returns something with a `dispose()` method; call it to unsubscribe.
+     */
+    __publicField(this, "onLayout", this.onLayoutEmitter.event);
+    __publicField(this, "viewportHeight", 0);
+    __publicField(this, "contentWidth", 0);
+    __publicField(this, "hidden", false);
+    /**
+     * Loop guard: while syncing native scroll into the scrollbar, suppress the
+     * scrollbar's `onScroll` so it doesn't scroll native back and ping-pong.
+     */
+    __publicField(this, "nativeScrollActive", false);
+    const scrollContainer = options.scrollContainer;
+    this.autoHide = options.autoHide ?? true;
+    this.scrollHost = scrollContainer ? createElementScrollHost(scrollContainer) : createWindowScrollHost();
+    this.container = options.container ?? (scrollContainer == null ? void 0 : scrollContainer.parentElement) ?? document.body;
+    this.contentElement = options.contentElement ?? (scrollContainer == null ? void 0 : scrollContainer.firstElementChild) ?? document.body;
+    if (scrollContainer) {
+      if (getComputedStyle(this.container).position === "static") {
+        this.forceStyle(this.container, "position", "relative");
+      }
+      this.forceStyle(scrollContainer, "overflow", "auto");
+      this.forceStyle(scrollContainer, "min-block-size", "0");
+      scrollContainer.classList.add("vugluscr_embedded");
+      this.register({ dispose: () => scrollContainer.classList.remove("vugluscr_embedded") });
+    } else {
+      document.documentElement.classList.add("vugluscr_active");
+      this.register({
+        dispose: () => document.documentElement.classList.remove("vugluscr_active")
+      });
+    }
+    const previousPaddingRight = this.container.style.paddingRight;
+    this.register({
+      dispose: () => {
+        if (previousPaddingRight)
+          this.container.style.paddingRight = previousPaddingRight;
+        else
+          this.container.style.removeProperty("padding-right");
+      }
+    });
+    this.navigationLayer = createFastDomNode(document.createElement("div"));
+    this.navigationLayer.setClassName(scrollContainer ? "vugluscr is_embedded" : "vugluscr");
+    this.container.appendChild(this.navigationLayer.domNode);
+    this.register({ dispose: () => this.navigationLayer.domNode.remove() });
+    this.rail = this.register(
+      new ScrollRail({
+        showMinimap: options.showMinimap ?? true,
+        minimap: { showThumb: "mouseover", ...options.minimap },
+        track: options.track
+      })
+    );
+    this.rail.setMinimapSource(this.contentElement);
+    this.navigationLayer.domNode.appendChild(this.rail.domNode.domNode);
+    const onNativeScroll = () => {
+      this.nativeScrollActive = true;
+      this.rail.setScrollPositionNow({
+        scrollTop: this.scrollHost.getScrollTop(),
+        scrollLeft: this.scrollHost.getScrollLeft()
+      });
+      this.nativeScrollActive = false;
+    };
+    this.register(this.scrollHost.addScrollListener(onNativeScroll));
+    this.register(
+      this.rail.onScroll(() => {
+        if (this.nativeScrollActive)
+          return;
+        const position = this.rail.getCurrentScrollPosition();
+        this.scrollHost.scrollTo(position.scrollLeft, position.scrollTop);
+      })
+    );
+    const railElement = this.rail.domNode.domNode;
+    const onRailWheel = (event) => {
+      if (event.deltaY === 0 && event.deltaX === 0)
         return;
-      }
-      let scrollbarHeight = state.scrollbarHeight;
-      let scrollbarPosition = event.clientY;
-      let percentagePosition = scrollbarPosition / scrollbarHeight;
-      let scrollToPosition = state.scrollableHeight * percentagePosition;
-      scrollToPosition -= scrollbarHeight / 2;
-      scrollable.scrollTo({ top: scrollToPosition, behavior: "auto" });
+      const linePx = 16;
+      const dyPx = event.deltaMode === 1 ? event.deltaY * linePx : event.deltaMode === 2 ? event.deltaY * this.scrollHost.getViewportHeight() : event.deltaY;
+      const dxPx = event.deltaMode === 1 ? event.deltaX * linePx : event.deltaMode === 2 ? event.deltaX * this.scrollHost.getViewportWidth() : event.deltaX;
+      this.scrollHost.scrollTo(
+        this.scrollHost.getScrollLeft() + dxPx,
+        this.scrollHost.getScrollTop() + dyPx
+      );
+      event.preventDefault();
+    };
+    railElement.addEventListener("wheel", onRailWheel, { passive: false });
+    this.register({
+      dispose: () => railElement.removeEventListener("wheel", onRailWheel)
+    });
+    const resizeObserver = new ResizeObserver(() => this.layout());
+    resizeObserver.observe(this.container);
+    if (this.contentElement !== this.container) {
+      resizeObserver.observe(this.contentElement);
     }
-    function init() {
-      if (scrollable == null) {
-        scrollable = defaultScrollable;
-        document.addEventListener("scroll", onScroll);
-      } else {
-        scrollable.addEventListener("scroll", onScroll);
-      }
-      initScrollbar(scrollable);
-      defaultScrollable = null;
-      updateThumb();
-      scrollbar.addEventListener("pointerup", onTrackPointerUp);
-      thumb.addEventListener("pointerdown", onThumbPointerDown);
-      document.addEventListener("fullscreenchange", onScreenChanged);
-      window.addEventListener("resize", onScreenChanged);
-      onScreenChanged();
+    this.register({ dispose: () => resizeObserver.disconnect() });
+    const onFullscreenChange = () => this.layout();
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    this.register({
+      dispose: () => document.removeEventListener("fullscreenchange", onFullscreenChange)
+    });
+    this.rail.setMarkers([]);
+    this.rail.setCursorOffset(-1);
+    const images = this.contentElement.querySelectorAll("img");
+    let pendingLayoutFrame = null;
+    const scheduleLayout = () => {
+      if (pendingLayoutFrame !== null)
+        return;
+      pendingLayoutFrame = requestAnimationFrame(() => {
+        pendingLayoutFrame = null;
+        this.layout();
+      });
+    };
+    for (const img of images) {
+      img.addEventListener("load", scheduleLayout, { once: true });
     }
-    init();
-    publish.call(this);
+    this.register({
+      dispose: () => {
+        if (pendingLayoutFrame !== null)
+          cancelAnimationFrame(pendingLayoutFrame);
+      }
+    });
+    requestAnimationFrame(() => this.layout());
+  }
+  /**
+   * Draw these markers on the track, replacing whatever was there. Offsets are
+   * in pixels down `contentElement`, so they have to be recomputed whenever
+   * geometry changes — see {@link onLayout}.
+   */
+  setMarkers(markers) {
+    this.rail.setMarkers(markers);
+    this.rail.renderNow();
+  }
+  /**
+   * Position a current-position indicator on the track.
+   *
+   * @param offset Pixels down `contentElement`; negative hides the indicator.
+   */
+  setCursorOffset(offset) {
+    this.rail.setCursorOffset(offset);
+    this.rail.renderNow();
+  }
+  /** Total width the rail occupies — track plus minimap. */
+  get width() {
+    return this.rail.width;
+  }
+  /**
+   * Set an inline style property on an element and register a disposer that
+   * restores its previous inline value (empty → removed). Lets the rail own
+   * the layout its mechanism requires without permanently mutating consumer
+   * DOM.
+   */
+  forceStyle(element, property, value) {
+    const previous = element.style.getPropertyValue(property);
+    element.style.setProperty(property, value);
+    this.register({
+      dispose: () => {
+        if (previous)
+          element.style.setProperty(property, previous);
+        else
+          element.style.removeProperty(property);
+      }
+    });
+  }
+  setHidden(hidden) {
+    if (hidden === this.hidden)
+      return;
+    this.hidden = hidden;
+    this.navigationLayer.domNode.hidden = hidden;
+    if (hidden)
+      this.container.style.removeProperty("padding-right");
+    else
+      this.container.style.paddingRight = this.rail.width + "px";
+  }
+  layout() {
+    const scrollHeight = this.scrollHost.getScrollHeight();
+    const viewportHeight = this.scrollHost.getViewportHeight();
+    if (this.autoHide && (document.fullscreenElement !== null || scrollHeight <= viewportHeight)) {
+      this.setHidden(true);
+      this.onLayoutEmitter.fire();
+      return;
+    }
+    this.setHidden(false);
+    this.nativeScrollActive = true;
+    this.viewportHeight = viewportHeight;
+    this.contentWidth = Math.max(0, this.scrollHost.getViewportWidth() - this.rail.width);
+    this.container.style.paddingRight = this.rail.width + "px";
+    const scrollWidth = Math.max(this.contentWidth, this.contentElement.scrollWidth);
+    this.rail.setScrollDimensions(
+      {
+        width: this.contentWidth,
+        height: this.viewportHeight,
+        scrollWidth,
+        scrollHeight
+      },
+      true
+    );
+    this.rail.setScrollPositionNow({
+      scrollTop: this.scrollHost.getScrollTop(),
+      scrollLeft: this.scrollHost.getScrollLeft()
+    });
+    this.rail.layout(this.viewportHeight);
+    this.nativeScrollActive = false;
+    this.onLayoutEmitter.fire();
   }
 }
 export {
-  Vugluscr
+  Disposable,
+  DisposableStore,
+  Emitter,
+  FastDomNode,
+  ScrollRail,
+  Scrollable,
+  Scrollbar,
+  createElementScrollHost,
+  createFastDomNode,
+  createWindowScrollHost
 };

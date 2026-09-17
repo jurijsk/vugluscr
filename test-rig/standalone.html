@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>vugluscr — vanilla build</title>
+    <!-- One file, styles included. No bundler, no stylesheet link. -->
+    <script src="../dist/vugluscr.standalone.js"></script>
+    <style>
+      body {
+        margin: 0;
+        font:
+          15px/1.6 system-ui,
+          sans-serif;
+      }
+      .filler {
+        height: 1200px;
+        background: linear-gradient(180deg, #ffe7de, #e6fff2);
+      }
+      mark {
+        background: rgba(255, 220, 120, 0.8);
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Vanilla build</h1>
+    <p>
+      Loaded as a plain script — <code>new Vugluscr.Scrollbar()</code> with no arguments takes over
+      the page.
+    </p>
+    <div class="filler"></div>
+    <p>A <mark>marked phrase</mark>.</p>
+    <div class="filler"></div>
+    <p>Another <mark>marked phrase</mark>.</p>
+    <div class="filler"></div>
+
+    <script>
+      var rail = new Vugluscr.Scrollbar();
+      function render() {
+        var rootTop = document.body.getBoundingClientRect().top;
+        rail.setMarkers(
+          Array.prototype.map.call(document.querySelectorAll("mark"), function (element) {
+            var rect = element.getBoundingClientRect();
+            return { start: rect.top - rootTop, end: rect.bottom - rootTop, color: "crimson" };
+          }),
+        );
+      }
+      rail.onLayout(render);
+    </script>
+  </body>
+</html>
