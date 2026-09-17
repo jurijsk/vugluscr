@@ -1,7 +1,7 @@
-/*---------------------------------------------------------------------------------------------
- *  vugluscr — Scrollbar Track
- *  Canvas-rendered marker track adapted from VS Code's decorationsOverviewRuler
- *--------------------------------------------------------------------------------------------*/
+/**
+ * The canvas marker track: the rail's full height as one bitmap, repainted
+ * whenever the marker set or the geometry changes.
+ */
 
 import { ScrollTrackOverlay } from "./ScrollTrackOverlay.js";
 import { Scrollable } from "./Scrollable.js";

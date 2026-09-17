@@ -1,3 +1,16 @@
 node_modules
+*.tgz
+playwright-report
+test-results
 dist/test-rig
 dist/vite.config.d.ts
+demo-dist
+
+# Long-document rig fixtures, ignored by default. The chart print this rig was
+# built against is a clinical record whose redaction does not hold up — provider
+# names, the treating institution and exact service dates all survive it — and
+# ignoring the whole pattern means the next such document cannot be committed by
+# reflex either. Drop any large .md into test-rig/ and the rig picks it up
+# locally; the one below is the slot for a fixture meant to be shared.
+test-rig/*.md
+!test-rig/sample-long-document.md

@@ -1,8 +1,3 @@
-/*---------------------------------------------------------------------------------------------
- *  vugluscr — FastDomNode
- *  Adapted from VS Code's base/browser/fastDomNode.ts
- *--------------------------------------------------------------------------------------------*/
-
 function numberAsPixels(value: number | string): string {
   if (typeof value === "number") {
     return value + "px";
@@ -11,7 +6,7 @@ function numberAsPixels(value: number | string): string {
 }
 
 /** Cache-based DOM property writer that avoids redundant style updates. */
-export class FastDomNode<T extends HTMLElement> {
+export class CachedDomNode<T extends HTMLElement> {
   private widthValue = "";
   private heightValue = "";
   private topValue = "";
@@ -83,11 +78,11 @@ export class FastDomNode<T extends HTMLElement> {
     this.domNode.setAttribute(name, value);
   }
 
-  public appendChild(child: FastDomNode<any>): void {
+  public appendChild(child: CachedDomNode<any>): void {
     this.domNode.appendChild(child.domNode);
   }
 }
 
-export function createFastDomNode<T extends HTMLElement>(domNode: T): FastDomNode<T> {
-  return new FastDomNode(domNode);
+export function createCachedDomNode<T extends HTMLElement>(domNode: T): CachedDomNode<T> {
+  return new CachedDomNode(domNode);
 }

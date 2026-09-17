@@ -131,7 +131,7 @@
       }
 
       /* `visible` is toggled by Minimap per its `showThumb` option — the
-			   library owns when the indicator shows, this file only says how. */
+         library owns when the indicator shows, this file only says how. */
       .thumb {
         background-color: var(
           --vugluscr_minimap_thumb_background,
@@ -153,7 +153,7 @@
         color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 11%, transparent)
       );
       /* Carrier for the canvas: `ScrollbarTrack` paints markers that carry
-			   no colour of their own in the track's resolved `color`. */
+         no colour of their own in the track's resolved `color`. */
       color: var(
         --vugluscr_marker_color,
         color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 90%, transparent)
@@ -164,7 +164,10 @@
           --vugluscr_thumb_background,
           color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 30%, transparent)
         );
-        cursor: grab;
+        /* No grab/grabbing cursor: a native scrollbar thumb keeps the ordinary arrow
+           throughout, and a rail that swaps the pointer reads as a draggable object in
+           the page rather than as the scrollbar it is standing in for. The colour shifts
+           below carry the hover and drag states on their own. */
         transition: background-color 0.1s ease;
 
         &:hover {
@@ -179,7 +182,6 @@
             --vugluscr_thumb_background_active,
             color-mix(in srgb, var(--vugluscr_color, rgb(121 121 121)) 60%, transparent)
           );
-          cursor: grabbing;
         }
       }
     }

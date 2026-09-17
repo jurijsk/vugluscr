@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Portions of this software are adapted from Visual Studio Code
-(https://github.com/microsoft/vscode) — the scroll engine, the write-caching
-DOM wrapper, the canvas marker track, and the minimap. Those portions are:
-
-Copyright (c) Microsoft Corporation. All rights reserved.
-Licensed under the MIT License, reproduced above.

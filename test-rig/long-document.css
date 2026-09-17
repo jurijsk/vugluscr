@@ -1,0 +1,50 @@
+/* The long-document rig: one inner scroller holding a real ~1.4 M px document.
+   Deliberately plain — nothing here should compete with the rail for attention. */
+
+body.long-document main {
+  display: block;
+  padding: 16px;
+}
+
+.viewer {
+  position: relative;
+  height: calc(100vh - 110px);
+  border-radius: 8px;
+  border: 1px solid rgba(28, 37, 38, 0.12);
+  background: #fff;
+}
+
+.viewer-content {
+  padding: 12px 16px;
+}
+
+/* Every block carries an intrinsic-size estimate so the browser can skip laying out the ones
+   off screen. Without it a 3.7 MB document takes seconds to first paint, and the rig stops
+   being something you can iterate in — this is also exactly how the document behaves in the
+   consumer this case came from, so the rail sees the same scrollHeight churn it sees there. */
+.viewer-content > pre {
+  margin: 0 0 14px;
+  font:
+    12px/1.45 ui-monospace,
+    Consolas,
+    monospace;
+  white-space: pre;
+  overflow-x: auto;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--block-size-estimate, 5em);
+}
+
+.viewer-content > h3 {
+  margin: 22px 0 10px;
+  font-size: 15px;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 1.25em;
+}
+
+/* Shown when test-rig/ holds no fixture — the document is gitignored. */
+.no-fixture {
+  margin: 2rem;
+  max-inline-size: 40rem;
+  line-height: 1.6;
+  opacity: 0.8;
+}

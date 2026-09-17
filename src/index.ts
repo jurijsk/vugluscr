@@ -1,3 +1,10 @@
+/**
+ * The public surface. Everything exported here is covered by semver; the
+ * lifecycle stores, event emitters and the write-caching DOM wrapper that the
+ * rail is built on are deliberately not — teardown reaches a consumer as the
+ * `dispose()` method on whatever it was handed, never as a type to implement.
+ */
+
 export { Scrollbar, type ScrollbarOptions } from "./Scrollbar.js";
 
 export type { ScrollMarker, ScrollMarkerLane, ScrollbarTrackOptions } from "./ScrollbarTrack.js";
@@ -16,11 +23,3 @@ export {
   type ScrollEvent,
 } from "./Scrollable.js";
 export { createElementScrollHost, createWindowScrollHost, type ScrollHost } from "./ScrollHost.js";
-
-/**
- * Teardown is structural: anything with a `dispose()` method can be registered
- * with a store, and every subscription returns one. There is no interface to
- * implement.
- */
-export { Disposable, DisposableStore, Emitter, type Event, type Listener } from "./lifecycle.js";
-export { createFastDomNode, FastDomNode } from "./FastDomNode.js";

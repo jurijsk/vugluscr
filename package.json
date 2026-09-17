@@ -3,33 +3,65 @@
   "version": "2.0.0",
   "description": "A custom scrollbar with markers and a minimap, for a page or any inner scroller",
   "keywords": [
+    "scrollbar",
+    "custom-scrollbar",
+    "scroll",
     "markers",
     "minimap",
-    "scroll",
-    "scrollbar"
+    "overview-ruler",
+    "scrollbar-markers",
+    "vanilla-js",
+    "typescript",
+    "no-dependencies",
+    "browser"
   ],
   "license": "MIT",
-  "author": "",
+  "author": "Jurijs Kovzels",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jurijsk/vugluscr.git"
+  },
+  "homepage": "https://jurijsk.github.io/vugluscr/",
+  "bugs": "https://github.com/jurijsk/vugluscr/issues",
   "files": [
     "LICENSE",
+    "NOTICE",
     "dist",
     "src/theme.css"
   ],
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "main": "./dist/index.umd.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "unpkg": "./dist/vugluscr.standalone.js",
+  "jsdelivr": "./dist/vugluscr.standalone.js",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.umd.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.umd.cjs"
+      }
     },
     "./theme.css": "./src/theme.css",
-    "./standalone": "./dist/vugluscr.standalone.js"
+    "./standalone": "./dist/vugluscr.standalone.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "vite build && vite build --config vite.standalone.config.ts",
+    "build:demo": "vite build --config vite.demo.config.ts",
     "tsc": "tsc --noEmit",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",

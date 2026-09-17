@@ -1,5 +1,3 @@
-[repo location](https://github.com/jurijsk/vugluscr)
-
 # Vugluscr
 
 Vugluscr replaces the browser's scrollbar with one that tells you more: a track
@@ -9,6 +7,9 @@ structure — the affordances IDEs and text editors have had for years.
 
 It takes over the page, or any inner scroller, and several instances coexist
 happily on one page. No framework, no dependencies.
+
+**[Try it →](https://jurijsk.github.io/vugluscr/)** — a page rail and an
+embedded one on the same page, with markers you can toggle on.
 
 ## Install
 
@@ -46,14 +47,25 @@ rail.onLayout(paintMarkers);
 
 ## Use it as vanilla JS
 
-One file, styles included. No bundler, no stylesheet link:
+One file, styles included. No bundler, no stylesheet link — from a CDN:
 
 ```html
-<script src="node_modules/vugluscr/dist/vugluscr.standalone.js"></script>
+<script src="https://unpkg.com/vugluscr@2"></script>
 <script>
   var rail = new Vugluscr.Scrollbar();
 </script>
 ```
+
+jsDelivr serves the same file from
+`https://cdn.jsdelivr.net/npm/vugluscr@2`. Both resolve a bare
+`vugluscr` to the latest release, which is fine for a try-out and a
+liability in production — pin at least the major, as above.
+
+Or from the installed package, at
+`node_modules/vugluscr/dist/vugluscr.standalone.js`. That build is an IIFE
+meant for a `<script>` tag: it sets the global and nothing else, so importing
+it through a bundler gets you the side effect, not the exports. A bundler
+should use the main entry.
 
 The global is the library, not the class — a bare `Scrollbar` global would be an
 easy collision on someone else's page.
@@ -105,8 +117,9 @@ it, and it is what the minimap draws.
 a host that already owns its scroll state. `Scrollbar` is that plus the
 DOM and scroll-source plumbing.
 
-There is no `IDisposable` to implement: teardown is structural. Anything with a
-`dispose()` method can be registered, and every subscription hands one back.
+There is no `IDisposable` to implement: teardown is structural. Every
+subscription hands back something carrying a `dispose()` method, and disposing
+a rail releases everything under it.
 
 ## Styling
 
@@ -227,8 +240,12 @@ whether it appears.
 npm run dev       # test rig at / — page and embedded rails side by side
 npm test          # unit tests
 npm run test:e2e  # Playwright, against the rig
-npm run build     # both outputs into dist/
+npm run build     # both package outputs into dist/
+npm run build:demo # the rig as a static site, into demo-dist/
 ```
+
+The demo is the rig, built from `src/` and deployed to GitHub Pages by
+`.github/workflows/pages.yml` on every push to `main`.
 
 The e2e suite is where the real behaviour is pinned — mount modes, scroll
 driving, wheel forwarding, auto-hide, and the CSS-driven marker prominence
@@ -247,7 +264,7 @@ rewrites the global away.
 | -------------------- | -------------------------------------------------------------------------------- |
 | `Scrollable`         | scroll state and smooth-scroll animation; no DOM                                 |
 | `ScrollHost`         | the scroll source — the window, or an element                                    |
-| `FastDomNode`        | write-caching wrapper so repeated style writes don't hit the DOM                 |
+| `CachedDomNode`      | write-caching wrapper so repeated style writes don't hit the DOM                 |
 | `ScrollTrackOverlay` | shared base for anything drawn on the rail: click-anywhere, drag-continue, thumb |
 | `ScrollbarTrack`     | the canvas marker track                                                          |
 | `Minimap`            | the SVG block map                                                                |
@@ -256,11 +273,14 @@ rewrites the global away.
 | `structure.ts`       | the load-bearing CSS, injected once                                              |
 
 `Scrollbar` is what a consumer wants. `ScrollRail` is exported for a host that
-already owns its scroll state and only needs the rendered widget.
+already owns its scroll state and only needs the rendered widget; its `domNode`
+is the rail's root element, to place or measure. Everything else in the table
+is internal.
 
-Teardown is structural throughout: anything with a `dispose()` method can be
-registered with a store, and every subscription returns one. There is no
-`IDisposable` to implement.
+Teardown is structural throughout: internally, anything with a `dispose()`
+method can be registered with a store, and every subscription returns one. The
+store and the emitter behind that are not exported — what a consumer needs is
+the `dispose()` method it was handed, not the machinery under it.
 
 ## Credits
 
@@ -268,4 +288,4 @@ The scroll engine, the write-caching DOM wrapper, the canvas marker track and
 the minimap are adapted from [VS Code](https://github.com/microsoft/vscode)'s
 editor internals (`scrollable.ts`, `fastDomNode.ts`,
 `decorationsOverviewRuler`, the minimap). MIT, like this package — see
-[LICENSE](LICENSE).
+[LICENSE](LICENSE) for the terms and [NOTICE](NOTICE) for the attribution.

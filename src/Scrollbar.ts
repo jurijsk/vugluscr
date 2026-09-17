@@ -3,7 +3,7 @@
  *  Mounts a ScrollRail over a scroll source and keeps the two in sync
  *--------------------------------------------------------------------------------------------*/
 
-import { createFastDomNode, FastDomNode } from "./FastDomNode.js";
+import { createCachedDomNode, CachedDomNode } from "./CachedDomNode.js";
 import { Disposable, Emitter } from "./lifecycle.js";
 import type { MinimapOptions } from "./Minimap.js";
 import { ScrollRail } from "./ScrollRail.js";
@@ -76,7 +76,7 @@ export class Scrollbar extends Disposable {
   private readonly container: HTMLElement;
   private readonly contentElement: HTMLElement;
   private readonly scrollHost: ScrollHost;
-  private readonly navigationLayer: FastDomNode<HTMLElement>;
+  private readonly navigationLayer: CachedDomNode<HTMLElement>;
   private readonly rail: ScrollRail;
   private readonly autoHide: boolean;
 
@@ -147,7 +147,7 @@ export class Scrollbar extends Disposable {
       },
     });
 
-    this.navigationLayer = createFastDomNode(document.createElement("div"));
+    this.navigationLayer = createCachedDomNode(document.createElement("div"));
     // `.is_embedded` switches the overlay from page-mode (rail viewport-fixed)
     // to embedded-mode (rail pinned to the container). See vugluscr.css.
     this.navigationLayer.setClassName(scrollContainer ? "vugluscr is_embedded" : "vugluscr");
@@ -162,7 +162,7 @@ export class Scrollbar extends Disposable {
       }),
     );
     this.rail.setMinimapSource(this.contentElement);
-    this.navigationLayer.domNode.appendChild(this.rail.domNode.domNode);
+    this.navigationLayer.domNode.appendChild(this.rail.domNode);
 
     const onNativeScroll = () => {
       this.nativeScrollActive = true;
@@ -188,7 +188,7 @@ export class Scrollbar extends Disposable {
     // means wheel events land on them. They are a DOM sibling of the scroll
     // container, so the browser's natural scroll chaining can't reach the
     // scroller from there; forward the delta explicitly.
-    const railElement = this.rail.domNode.domNode;
+    const railElement = this.rail.domNode;
     const onRailWheel = (event: WheelEvent) => {
       if (event.deltaY === 0 && event.deltaX === 0) return;
       const linePx = 16;

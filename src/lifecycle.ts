@@ -1,8 +1,3 @@
-/*---------------------------------------------------------------------------------------------
- *  vugluscr — event emitter utilities
- *  Adapted from VS Code's base/common/event.ts
- *--------------------------------------------------------------------------------------------*/
-
 /**
  * Teardown is structural, not nominal: anything carrying a `dispose` method can
  * be handed to a store and it gets called. Nothing has to implement — or even

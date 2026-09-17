@@ -1,0 +1,8 @@
+# One line ending in the repository and in the published tarball, so a checkout
+# on Windows does not rewrite every file it touches.
+* text=auto eol=lf
+
+# Binary — never normalised, never diffed as text.
+*.gif binary
+*.png binary
+*.jpg binary

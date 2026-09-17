@@ -1,7 +1,7 @@
-/*---------------------------------------------------------------------------------------------
- *  vugluscr — Core scroll state management
- *  Adapted from VS Code's base/common/scrollable.ts
- *--------------------------------------------------------------------------------------------*/
+/**
+ * Scroll state and smooth-scroll animation, with no DOM of its own — the
+ * geometry every rendered part of the rail is driven from.
+ */
 
 import { Emitter, Disposable } from "./lifecycle.js";
 

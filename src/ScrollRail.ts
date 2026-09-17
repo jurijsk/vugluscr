@@ -3,7 +3,7 @@
  *  The rendered rail: owns scroll state, the marker track, and the optional minimap
  *--------------------------------------------------------------------------------------------*/
 
-import { createFastDomNode, FastDomNode } from "./FastDomNode.js";
+import { createCachedDomNode, CachedDomNode } from "./CachedDomNode.js";
 import { Disposable, Emitter } from "./lifecycle.js";
 import { Minimap, type MinimapOptions } from "./Minimap.js";
 import {
@@ -30,8 +30,16 @@ const DEFAULT_OPTIONS: ScrollRailOptions = {
 };
 
 export class ScrollRail extends Disposable {
-  public readonly domNode: FastDomNode<HTMLElement>;
+  /**
+   * The rail's root element, for a host that needs to place or measure it. The
+   * write-caching wrapper it is really driven through stays internal — mutating
+   * the element's geometry from outside would desynchronise that cache.
+   */
+  public get domNode(): HTMLElement {
+    return this.node.domNode;
+  }
 
+  private readonly node: CachedDomNode<HTMLElement>;
   private readonly options: ScrollRailOptions;
   private readonly scrollable: Scrollable;
   private readonly track: ScrollbarTrack;
@@ -47,18 +55,18 @@ export class ScrollRail extends Disposable {
 
     this.scrollable = this.register(new Scrollable());
 
-    this.domNode = createFastDomNode(document.createElement("div"));
-    this.domNode.setClassName("scrollbar");
+    this.node = createCachedDomNode(document.createElement("div"));
+    this.node.setClassName("scrollbar");
 
     this.minimap = this.options.showMinimap
       ? this.register(new Minimap(this.scrollable, this.options.minimap))
       : null;
     if (this.minimap) {
-      this.domNode.appendChild(this.minimap.domNode);
+      this.node.appendChild(this.minimap.domNode);
     }
 
     this.track = this.register(new ScrollbarTrack(this.scrollable, this.options.track));
-    this.domNode.appendChild(this.track.domNode);
+    this.node.appendChild(this.track.domNode);
 
     this.register(
       this.scrollable.onScroll((event) => {
@@ -91,7 +99,7 @@ export class ScrollRail extends Disposable {
   }
 
   public layout(height: number): void {
-    this.domNode.setHeight(height);
+    this.node.setHeight(height);
     this.minimap?.layout(height);
     this.track.layout(height);
   }

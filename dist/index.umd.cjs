@@ -14,7 +14,7 @@ var __publicField = (obj, key, value) => {
     }
     return value;
   }
-  class FastDomNode {
+  class CachedDomNode {
     constructor(domNode) {
       __publicField(this, "widthValue", "");
       __publicField(this, "heightValue", "");
@@ -82,8 +82,8 @@ var __publicField = (obj, key, value) => {
       this.domNode.appendChild(child.domNode);
     }
   }
-  function createFastDomNode(domNode) {
-    return new FastDomNode(domNode);
+  function createCachedDomNode(domNode) {
+    return new CachedDomNode(domNode);
   }
   class DisposableStore {
     constructor() {
@@ -156,6 +156,35 @@ var __publicField = (obj, key, value) => {
       this.store.dispose();
     }
   }
+  const MIN_THUMB_HEIGHT = 20;
+  function computeTrackGeometry(trackHeight, viewportHeight, scrollHeight) {
+    const thumbHeight = scrollHeight > 0 ? Math.min(trackHeight, Math.max(MIN_THUMB_HEIGHT, trackHeight * viewportHeight / scrollHeight)) : trackHeight;
+    const maxThumbTop = Math.max(0, trackHeight - thumbHeight);
+    const maxScrollTop = Math.max(0, scrollHeight - viewportHeight);
+    return {
+      thumbHeight,
+      maxThumbTop,
+      maxScrollTop,
+      scrollPerTrackPx: maxThumbTop > 0 ? maxScrollTop / maxThumbTop : 0
+    };
+  }
+  function thumbTopForScrollTop(scrollTop, geometry) {
+    if (geometry.maxScrollTop <= 0) {
+      return 0;
+    }
+    const clamped = clamp(scrollTop, 0, geometry.maxScrollTop);
+    return clamped / geometry.maxScrollTop * geometry.maxThumbTop;
+  }
+  function scrollTopForThumbTop(thumbTop, geometry) {
+    return clamp(thumbTop, 0, geometry.maxThumbTop) * geometry.scrollPerTrackPx;
+  }
+  function centredThumbTop(pointerY, geometry) {
+    return clamp(pointerY - geometry.thumbHeight / 2, 0, geometry.maxThumbTop);
+  }
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+  const CLICK_SLOP = 3;
   class ScrollTrackOverlay extends Disposable {
     constructor(scrollable, className, width, surfaceElement, ariaHidden) {
       super();
@@ -167,21 +196,21 @@ var __publicField = (obj, key, value) => {
       __publicField(this, "isDragging", false);
       this.scrollable = scrollable;
       this.surfaceElement = surfaceElement;
-      this.domNode = createFastDomNode(document.createElement("div"));
+      this.domNode = createCachedDomNode(document.createElement("div"));
       this.domNode.setClassName(className);
       this.domNode.setWidth(width);
       if (ariaHidden) {
         this.domNode.domNode.setAttribute("aria-hidden", "true");
       }
       this.domNode.domNode.appendChild(this.surfaceElement);
-      this.thumb = createFastDomNode(document.createElement("div"));
+      this.thumb = createCachedDomNode(document.createElement("div"));
       this.thumb.setClassName(this.getThumbClassName());
       this.domNode.appendChild(this.thumb);
       this.surfaceElement.addEventListener(
         "pointerdown",
-        (event) => this.onSurfacePointerDown(event)
+        (event) => this.onPointerDown(event)
       );
-      this.thumb.domNode.addEventListener("pointerdown", (event) => this.onThumbPointerDown(event));
+      this.thumb.domNode.addEventListener("pointerdown", (event) => this.onPointerDown(event));
       this.register(
         scrollable.onScroll(() => {
           this.onScroll();
@@ -202,30 +231,53 @@ var __publicField = (obj, key, value) => {
       this.renderSurface();
       this.updateThumb();
     }
-    /** Unified surface click handler */
-    onSurfacePointerDown(event) {
-      event.preventDefault();
-      const surfaceRect = this.surfaceElement.getBoundingClientRect();
-      const clickY = event.clientY - surfaceRect.top;
-      const heightRatio = this.getHeightRatio();
-      const dimensions = this.scrollable.getScrollDimensions();
-      const scrollTop = clickY / heightRatio - dimensions.height / 2;
-      this.scrollable.setScrollPositionNow({ scrollTop });
-      this.startDrag(event, clickY);
-    }
-    /** Unified thumb drag handler */
-    onThumbPointerDown(event) {
+    /**
+     * A press anywhere on the rail — bare track or the thumb itself — puts the thumb's centre where
+     * the pointer is, and continues into a drag.
+     *
+     * The thumb is deliberately not exempt from the centring. Grabbing it at an offset, the way a
+     * native scrollbar does, means a press on the thumb can only ever do nothing: the one place on
+     * the rail where a small correction is most natural to reach for is the one place that ignores
+     * you.
+     *
+     * WHEN it centres differs by where the press landed, though, and that matters more than it
+     * sounds. On bare track there is nothing to disturb, so it moves at once. On the thumb it waits
+     * for release, because a press there is just as likely to be the start of a deliberate drag —
+     * and centring immediately would make every such drag begin with a jolt of up to half a thumb
+     * height, which on a long document is several screens. So the drag keeps the offset it was
+     * grabbed by, and the nudge is applied on release only if the pointer never really travelled.
+     */
+    onPointerDown(event) {
       event.preventDefault();
       event.stopPropagation();
       const surfaceRect = this.surfaceElement.getBoundingClientRect();
       const pointerY = event.clientY - surfaceRect.top;
-      this.startDrag(event, pointerY);
+      const geometry = this.getTrackGeometry();
+      const thumbTop = thumbTopForScrollTop(
+        this.scrollable.getCurrentScrollPosition().scrollTop,
+        geometry
+      );
+      const onThumb = pointerY >= thumbTop && pointerY <= thumbTop + geometry.thumbHeight;
+      if (!onThumb) {
+        this.scrollable.setScrollPositionNow({
+          scrollTop: scrollTopForThumbTop(centredThumbTop(pointerY, geometry), geometry)
+        });
+      }
+      this.startDrag(event, pointerY, onThumb);
     }
-    /** Start a unified drag operation */
-    startDrag(event, startY) {
+    /**
+     * Start a drag from `startY`.
+     *
+     * `nudgeOnRelease` defers the centring described in {@link onPointerDown}: the press landed on
+     * the thumb, so the view holds still while the pointer might yet turn out to be dragging, and
+     * centres only if it comes back up without having gone anywhere.
+     */
+    startDrag(event, startY, nudgeOnRelease) {
       this.isDragging = true;
       const dragStartScrollTop = this.scrollable.getCurrentScrollPosition().scrollTop;
-      const heightRatio = this.getHeightRatio();
+      const geometry = this.getTrackGeometry();
+      const startThumbTop = thumbTopForScrollTop(dragStartScrollTop, geometry);
+      let travelled = 0;
       this.thumb.toggleClassName("active", true);
       this.thumb.domNode.setPointerCapture(event.pointerId);
       const onMove = (moveEvent) => {
@@ -233,15 +285,22 @@ var __publicField = (obj, key, value) => {
           return;
         }
         const surfaceRect = this.surfaceElement.getBoundingClientRect();
-        const currentY = moveEvent.clientY - surfaceRect.top;
-        const delta = currentY - startY;
+        const delta = moveEvent.clientY - surfaceRect.top - startY;
+        travelled = Math.max(travelled, Math.abs(delta));
+        this.thumb.setTop(Math.min(geometry.maxThumbTop, Math.max(0, startThumbTop + delta)));
         this.scrollable.setScrollPositionNow({
-          scrollTop: dragStartScrollTop + delta / heightRatio
+          scrollTop: dragStartScrollTop + delta * geometry.scrollPerTrackPx
         });
       };
       const onUp = () => {
         this.isDragging = false;
         this.thumb.toggleClassName("active", false);
+        if (nudgeOnRelease && travelled <= CLICK_SLOP) {
+          this.scrollable.setScrollPositionNow({
+            scrollTop: scrollTopForThumbTop(centredThumbTop(startY, geometry), geometry)
+          });
+        }
+        this.updateThumb();
         document.removeEventListener("pointermove", onMove);
         document.removeEventListener("pointerup", onUp);
       };
@@ -249,20 +308,27 @@ var __publicField = (obj, key, value) => {
       document.addEventListener("pointerup", onUp);
     }
     updateThumb() {
-      const scrollPosition = this.scrollable.getCurrentScrollPosition();
       const dimensions = this.scrollable.getScrollDimensions();
       if (dimensions.scrollHeight <= 0) {
         return;
       }
-      const heightRatio = this.viewportHeight / dimensions.scrollHeight;
-      const thumbTop = scrollPosition.scrollTop * heightRatio;
-      const thumbHeight = Math.max(20, dimensions.height * heightRatio);
-      this.thumb.setTop(thumbTop);
-      this.thumb.setHeight(thumbHeight);
+      const geometry = this.getTrackGeometry();
+      this.thumb.setHeight(geometry.thumbHeight);
+      if (this.isDragging) {
+        return;
+      }
+      const scrollTop = this.scrollable.getCurrentScrollPosition().scrollTop;
+      this.thumb.setTop(thumbTopForScrollTop(scrollTop, geometry));
     }
-    getHeightRatio() {
-      const dimensions = this.scrollable.getScrollDimensions();
-      return dimensions.scrollHeight > 0 ? this.viewportHeight / dimensions.scrollHeight : 1;
+    /**
+     * Track geometry for the current dimensions.
+     *
+     * The arithmetic itself lives in trackGeometry.ts, free of the DOM and unit-tested there; this
+     * only feeds it the current dimensions.
+     */
+    getTrackGeometry() {
+      const d = this.scrollable.getScrollDimensions();
+      return computeTrackGeometry(this.viewportHeight, d.height, d.scrollHeight);
     }
   }
   const blockTagClassNames = /* @__PURE__ */ new Map([
@@ -753,7 +819,7 @@ var __publicField = (obj, key, value) => {
   class ScrollRail extends Disposable {
     constructor(options) {
       super();
-      __publicField(this, "domNode");
+      __publicField(this, "node");
       __publicField(this, "options");
       __publicField(this, "scrollable");
       __publicField(this, "track");
@@ -763,19 +829,27 @@ var __publicField = (obj, key, value) => {
       injectStructureStyles();
       this.options = { ...DEFAULT_OPTIONS, ...options };
       this.scrollable = this.register(new Scrollable());
-      this.domNode = createFastDomNode(document.createElement("div"));
-      this.domNode.setClassName("scrollbar");
+      this.node = createCachedDomNode(document.createElement("div"));
+      this.node.setClassName("scrollbar");
       this.minimap = this.options.showMinimap ? this.register(new Minimap(this.scrollable, this.options.minimap)) : null;
       if (this.minimap) {
-        this.domNode.appendChild(this.minimap.domNode);
+        this.node.appendChild(this.minimap.domNode);
       }
       this.track = this.register(new ScrollbarTrack(this.scrollable, this.options.track));
-      this.domNode.appendChild(this.track.domNode);
+      this.node.appendChild(this.track.domNode);
       this.register(
         this.scrollable.onScroll((event) => {
           this.onScrollEmitter.fire(event);
         })
       );
+    }
+    /**
+     * The rail's root element, for a host that needs to place or measure it. The
+     * write-caching wrapper it is really driven through stays internal — mutating
+     * the element's geometry from outside would desynchronise that cache.
+     */
+    get domNode() {
+      return this.node.domNode;
     }
     get width() {
       var _a;
@@ -795,7 +869,7 @@ var __publicField = (obj, key, value) => {
     }
     layout(height) {
       var _a;
-      this.domNode.setHeight(height);
+      this.node.setHeight(height);
       (_a = this.minimap) == null ? void 0 : _a.layout(height);
       this.track.layout(height);
     }
@@ -896,7 +970,7 @@ var __publicField = (obj, key, value) => {
             this.container.style.removeProperty("padding-right");
         }
       });
-      this.navigationLayer = createFastDomNode(document.createElement("div"));
+      this.navigationLayer = createCachedDomNode(document.createElement("div"));
       this.navigationLayer.setClassName(scrollContainer ? "vugluscr is_embedded" : "vugluscr");
       this.container.appendChild(this.navigationLayer.domNode);
       this.register({ dispose: () => this.navigationLayer.domNode.remove() });
@@ -908,7 +982,7 @@ var __publicField = (obj, key, value) => {
         })
       );
       this.rail.setMinimapSource(this.contentElement);
-      this.navigationLayer.domNode.appendChild(this.rail.domNode.domNode);
+      this.navigationLayer.domNode.appendChild(this.rail.domNode);
       const onNativeScroll = () => {
         this.nativeScrollActive = true;
         this.rail.setScrollPositionNow({
@@ -926,7 +1000,7 @@ var __publicField = (obj, key, value) => {
           this.scrollHost.scrollTo(position.scrollLeft, position.scrollTop);
         })
       );
-      const railElement = this.rail.domNode.domNode;
+      const railElement = this.rail.domNode;
       const onRailWheel = (event) => {
         if (event.deltaY === 0 && event.deltaX === 0)
           return;
@@ -1059,15 +1133,10 @@ var __publicField = (obj, key, value) => {
       this.onLayoutEmitter.fire();
     }
   }
-  exports2.Disposable = Disposable;
-  exports2.DisposableStore = DisposableStore;
-  exports2.Emitter = Emitter;
-  exports2.FastDomNode = FastDomNode;
   exports2.ScrollRail = ScrollRail;
   exports2.Scrollable = Scrollable;
   exports2.Scrollbar = Scrollbar;
   exports2.createElementScrollHost = createElementScrollHost;
-  exports2.createFastDomNode = createFastDomNode;
   exports2.createWindowScrollHost = createWindowScrollHost;
   Object.defineProperty(exports2, Symbol.toStringTag, { value: "Module" });
 });

@@ -1,7 +1,7 @@
-/*---------------------------------------------------------------------------------------------
- *  vugluscr — Minimap
- *  Canvas-rendered document overview, adapted from VS Code's minimap
- *--------------------------------------------------------------------------------------------*/
+/**
+ * An SVG overview of the content's block structure, drawn beside the track:
+ * one rect per block element, tinted by what kind of element it is.
+ */
 
 import { ScrollTrackOverlay } from "./ScrollTrackOverlay.js";
 import { Scrollable } from "./Scrollable.js";
