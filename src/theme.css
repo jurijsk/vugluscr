@@ -63,9 +63,9 @@
  *                                  is the knob for how loud markers read.
  *   --vugluscr_marker_color        colour for markers that don't carry one of
  *                                  their own. Set on `.track`'s `color` below
- *                                  so the browser resolves the `color-mix()`
- *                                  before the canvas, which cannot parse it,
- *                                  ever sees it.
+ *                                  so the browser resolves the variables in
+ *                                  it before the canvas, which cannot, ever
+ *                                  sees it.
  *
  * ── Structure ─────────────────────────────────────────────────────────────
  *

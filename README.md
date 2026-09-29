@@ -196,8 +196,8 @@ computed style at paint time so their prominence stays a styling decision:
 - `--vugluscr_marker_color` — for markers that carry no colour of their own.
 
 The colour rides on the track's `color` property rather than being read raw, so
-whatever you write is resolved by the browser first — `color-mix()`, a chain of
-variables, `currentColor` — before the canvas, which cannot parse any of that,
+whatever you write is resolved by the browser first — a chain of variables, a
+`color-mix()` over one — before the canvas, which cannot resolve a variable,
 ever sees it. A colour passed with an individual marker still wins over the
 token, which is how a consumer with several kinds of marker keeps them apart.
 
