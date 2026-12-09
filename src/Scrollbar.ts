@@ -20,6 +20,14 @@ export interface ScrollbarOptions {
    */
   scrollContainer?: HTMLElement;
   /**
+   * Another window whose page the rail scrolls: a same-origin iframe's, with
+   * the rail mounted outside it, in `container` (which then has to be given).
+   * Its own scrollbar is the consumer's to hide. Not with `scrollContainer`.
+   *
+   * @defaultValue this page's window
+   */
+  scrollWindow?: Window;
+  /**
    * Wrapper the rail mounts into. In embedded mode it becomes the positioning
    * context for the absolute overlay, and is set to `position: relative` when
    * it is otherwise `static`.
@@ -102,19 +110,30 @@ export class Scrollbar extends Disposable {
     super();
 
     const scrollContainer = options.scrollContainer;
+    const scrollWindow = options.scrollWindow;
+    if (scrollWindow && (scrollContainer || !options.container)) {
+      throw new Error("vugluscr: scrollWindow takes a container, and no scrollContainer");
+    }
     this.autoHide = options.autoHide ?? true;
     this.scrollHost = scrollContainer
       ? createElementScrollHost(scrollContainer)
-      : createWindowScrollHost();
+      : createWindowScrollHost(scrollWindow);
 
     this.container =
       options.container ?? (scrollContainer?.parentElement as HTMLElement) ?? document.body;
     this.contentElement =
       options.contentElement ??
       (scrollContainer?.firstElementChild as HTMLElement) ??
+      scrollWindow?.document.body ??
       document.body;
 
-    if (scrollContainer) {
+    if (scrollWindow) {
+      // The rail is laid over the other window's right edge, in the
+      // container that holds it: the container must be a positioning context.
+      if (getComputedStyle(this.container).position === "static") {
+        this.forceStyle(this.container, "position", "relative");
+      }
+    } else if (scrollContainer) {
       // Apply the layout the rail structurally depends on to the elements
       // it's handed, so a consumer doesn't have to know (or remember) to
       // style them: the container must be a positioning context for the
@@ -150,7 +169,7 @@ export class Scrollbar extends Disposable {
     this.navigationLayer = createCachedDomNode(document.createElement("div"));
     // `.is_embedded` switches the overlay from page-mode (rail viewport-fixed)
     // to embedded-mode (rail pinned to the container). See vugluscr.css.
-    this.navigationLayer.setClassName(scrollContainer ? "vugluscr is_embedded" : "vugluscr");
+    this.navigationLayer.setClassName(scrollContainer || scrollWindow ? "vugluscr is_embedded" : "vugluscr");
     this.container.appendChild(this.navigationLayer.domNode);
     this.register({ dispose: () => this.navigationLayer.domNode.remove() });
 

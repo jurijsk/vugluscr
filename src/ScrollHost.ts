@@ -8,17 +8,18 @@ export interface ScrollHost {
   addScrollListener(listener: () => void): { dispose(): void };
 }
 
-export function createWindowScrollHost(): ScrollHost {
+/** The scroll of a whole window: this page's, or another one's, such as a same-origin iframe's. */
+export function createWindowScrollHost(win: Window = window): ScrollHost {
   return {
-    getScrollTop: () => window.scrollY,
-    getScrollLeft: () => window.scrollX,
-    getViewportWidth: () => window.innerWidth,
-    getViewportHeight: () => window.innerHeight,
-    getScrollHeight: () => document.documentElement.scrollHeight,
-    scrollTo: (left, top) => window.scrollTo(left, top),
+    getScrollTop: () => win.scrollY,
+    getScrollLeft: () => win.scrollX,
+    getViewportWidth: () => win.innerWidth,
+    getViewportHeight: () => win.innerHeight,
+    getScrollHeight: () => win.document.documentElement.scrollHeight,
+    scrollTo: (left, top) => win.scrollTo(left, top),
     addScrollListener: (listener) => {
-      window.addEventListener("scroll", listener, { passive: true });
-      return { dispose: () => window.removeEventListener("scroll", listener) };
+      win.addEventListener("scroll", listener, { passive: true });
+      return { dispose: () => win.removeEventListener("scroll", listener) };
     },
   };
 }

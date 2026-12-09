@@ -885,17 +885,17 @@ class ScrollRail extends Disposable {
     this.track.setCursorOffset(offset);
   }
 }
-function createWindowScrollHost() {
+function createWindowScrollHost(win = window) {
   return {
-    getScrollTop: () => window.scrollY,
-    getScrollLeft: () => window.scrollX,
-    getViewportWidth: () => window.innerWidth,
-    getViewportHeight: () => window.innerHeight,
-    getScrollHeight: () => document.documentElement.scrollHeight,
-    scrollTo: (left, top) => window.scrollTo(left, top),
+    getScrollTop: () => win.scrollY,
+    getScrollLeft: () => win.scrollX,
+    getViewportWidth: () => win.innerWidth,
+    getViewportHeight: () => win.innerHeight,
+    getScrollHeight: () => win.document.documentElement.scrollHeight,
+    scrollTo: (left, top) => win.scrollTo(left, top),
     addScrollListener: (listener) => {
-      window.addEventListener("scroll", listener, { passive: true });
-      return { dispose: () => window.removeEventListener("scroll", listener) };
+      win.addEventListener("scroll", listener, { passive: true });
+      return { dispose: () => win.removeEventListener("scroll", listener) };
     }
   };
 }
@@ -939,11 +939,19 @@ class Scrollbar extends Disposable {
      */
     __publicField(this, "nativeScrollActive", false);
     const scrollContainer = options.scrollContainer;
+    const scrollWindow = options.scrollWindow;
+    if (scrollWindow && (scrollContainer || !options.container)) {
+      throw new Error("vugluscr: scrollWindow takes a container, and no scrollContainer");
+    }
     this.autoHide = options.autoHide ?? true;
-    this.scrollHost = scrollContainer ? createElementScrollHost(scrollContainer) : createWindowScrollHost();
+    this.scrollHost = scrollContainer ? createElementScrollHost(scrollContainer) : createWindowScrollHost(scrollWindow);
     this.container = options.container ?? (scrollContainer == null ? void 0 : scrollContainer.parentElement) ?? document.body;
-    this.contentElement = options.contentElement ?? (scrollContainer == null ? void 0 : scrollContainer.firstElementChild) ?? document.body;
-    if (scrollContainer) {
+    this.contentElement = options.contentElement ?? (scrollContainer == null ? void 0 : scrollContainer.firstElementChild) ?? (scrollWindow == null ? void 0 : scrollWindow.document.body) ?? document.body;
+    if (scrollWindow) {
+      if (getComputedStyle(this.container).position === "static") {
+        this.forceStyle(this.container, "position", "relative");
+      }
+    } else if (scrollContainer) {
       if (getComputedStyle(this.container).position === "static") {
         this.forceStyle(this.container, "position", "relative");
       }
@@ -967,7 +975,7 @@ class Scrollbar extends Disposable {
       }
     });
     this.navigationLayer = createCachedDomNode(document.createElement("div"));
-    this.navigationLayer.setClassName(scrollContainer ? "vugluscr is_embedded" : "vugluscr");
+    this.navigationLayer.setClassName(scrollContainer || scrollWindow ? "vugluscr is_embedded" : "vugluscr");
     this.container.appendChild(this.navigationLayer.domNode);
     this.register({ dispose: () => this.navigationLayer.domNode.remove() });
     this.rail = this.register(

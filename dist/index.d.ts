@@ -1,6 +1,7 @@
 export declare function createElementScrollHost(element: HTMLElement): ScrollHost;
 
-export declare function createWindowScrollHost(): ScrollHost;
+/** The scroll of a whole window: this page's, or another one's, such as a same-origin iframe's. */
+export declare function createWindowScrollHost(win?: Window): ScrollHost;
 
 declare class Disposable_2 {
     private readonly store;
@@ -141,6 +142,14 @@ export declare interface ScrollbarOptions {
      * @defaultValue the page — the rail pins to the viewport's right edge
      */
     scrollContainer?: HTMLElement;
+    /**
+     * Another window whose page the rail scrolls: a same-origin iframe's, with
+     * the rail mounted outside it, in `container` (which then has to be given).
+     * Its own scrollbar is the consumer's to hide. Not with `scrollContainer`.
+     *
+     * @defaultValue this page's window
+     */
+    scrollWindow?: Window;
     /**
      * Wrapper the rail mounts into. In embedded mode it becomes the positioning
      * context for the absolute overlay, and is set to `position: relative` when
