@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- `scrollWindow`: the rail scrolls another window, such as a same-origin
+  iframe's, mounted in a `container` outside it. The other window's own
+  scrollbar is the consumer's to hide.
+
 ## 2.0.0
 
 First release on npm. The version carries over from the repository's own

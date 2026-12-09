@@ -1,6 +1,6 @@
 {
   "name": "vugluscr",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A custom scrollbar with markers and a minimap, for a page or any inner scroller",
   "keywords": [
     "scrollbar",
