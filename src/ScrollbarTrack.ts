@@ -115,10 +115,13 @@ export class ScrollbarTrack extends ScrollTrackOverlay {
     const width = this.options.width;
     const height = this.viewportHeight;
 
-    this.canvas.width = width * dpr;
-    this.canvas.height = height * dpr;
-    this.canvas.style.width = width + "px";
-    this.canvas.style.height = height + "px";
+    // Setting a canvas's size allocates its bitmap again, even to the same size: only when it changed. It is cleared below either way.
+    if (this.canvas.width !== Math.trunc(width * dpr) || this.canvas.height !== Math.trunc(height * dpr)) {
+      this.canvas.width = width * dpr;
+      this.canvas.height = height * dpr;
+      this.canvas.style.width = width + "px";
+      this.canvas.style.height = height + "px";
+    }
 
     const context = this.canvas.getContext("2d")!;
     context.setTransform(1, 0, 0, 1, 0, 0);

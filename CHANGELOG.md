@@ -2,6 +2,7 @@
 
 ## 2.1.0
 
+- The rail's canvas is sized again only when its size changed: setting it reallocated the bitmap on every render.
 - `scrollWindow`: the rail scrolls another window, such as a same-origin
   iframe's, mounted in a `container` outside it. The other window's own
   scrollbar is the consumer's to hide.
